@@ -565,6 +565,46 @@ def _summarise_models(models: list[dict]) -> dict:
     }
 
 
+
+# --- /guides/ index: titles and descriptions come from each guide's own head ---
+GUIDES_DIR = Path(__file__).resolve().parent / "static" / "guides"
+# Popular guides first (the footer's four), then the rest; guides added later
+# are appended alphabetically so an index never silently omits one.
+GUIDE_ORDER = (
+    "mot-checklist", "common-mot-failures", "mot-rules-2026", "mot-cost",
+    "when-is-mot-due", "mot-history-check", "first-mot-guide",
+    "mot-defect-categories", "mot-failure-rates-by-car",
+)
+_GUIDE_TITLE_RE = re.compile(r"<title>(.*?)</title>", re.S)
+_GUIDE_DESCRIPTION_RE = re.compile(r'<meta\s+name="description"\s+content="(.*?)"', re.S)
+_guides_cache: list[dict] | None = None
+
+
+def _guide_entries() -> list[dict]:
+    """Guide slug, title and one-line description read from static/guides/*.html."""
+    global _guides_cache
+    if _guides_cache is not None:
+        return _guides_cache
+    import html as html_lib
+
+    found = {}
+    for path in sorted(GUIDES_DIR.glob("*.html")):
+        source = path.read_text(encoding="utf-8")
+        title = _GUIDE_TITLE_RE.search(source)
+        description = _GUIDE_DESCRIPTION_RE.search(source)
+        if not title or not description:
+            continue
+        found[path.stem] = {
+            "slug": path.stem,
+            "title": " ".join(html_lib.unescape(title.group(1)).split()).removesuffix(" | AutoSafe"),
+            "description": " ".join(html_lib.unescape(description.group(1)).split()),
+        }
+    ordered = [found.pop(slug) for slug in GUIDE_ORDER if slug in found]
+    ordered.extend(found[slug] for slug in sorted(found))
+    _guides_cache = ordered
+    return ordered
+
+
 def _html_response(content: str) -> HTMLResponse:
     """Return HTML response with SEO-friendly cache headers."""
     return HTMLResponse(
@@ -720,6 +760,23 @@ def register_seo_routes(app: FastAPI, get_sqlite_connection):
 
         template = jinja_env.get_template("seo_index.html")
         html = template.render(makes=makes, component_hubs=component_hubs)
+        _seo_cache[cache_key] = html
+        return _html_response(html)
+
+    # --- /guides/ index (server-rendered; the guide pages themselves are static
+    # files served by main.py at /guides/{slug}, which cannot match this path) ---
+
+    @app.get("/guides", include_in_schema=False)
+    def guides_index_redirect():
+        return RedirectResponse(url="/guides/", status_code=301)
+
+    @app.get("/guides/", response_class=HTMLResponse, include_in_schema=False)
+    def guides_index():
+        cache_key = "seo:guides-index"
+        if cache_key in _seo_cache:
+            return _html_response(_seo_cache[cache_key])
+        template = jinja_env.get_template("guides_index.html")
+        html = template.render(guides=_guide_entries())
         _seo_cache[cache_key] = html
         return _html_response(html)
 
@@ -1322,6 +1379,11 @@ def register_seo_routes(app: FastAPI, get_sqlite_connection):
             (f"{base}/", page_lastmod(*homepage_sources()), "1.0", "weekly"),
             (f"{base}/mot-check/", _template_lastmod("seo_index.html"), "0.9", "weekly"),
             (f"{base}/will-my-car-pass-mot/", _template_lastmod("seo_pillar_k7.html"), "0.95", "weekly"),
+            (f"{base}/business", _template_lastmod("business.html"), "0.6", "monthly"),
+            (f"{base}/guides/", page_lastmod(
+                "templates/guides_index.html",
+                *(f"static/guides/{guide['slug']}.html" for guide in _guide_entries()),
+            ), "0.8", "weekly"),
         ]
         for slug in (
             "mot-checklist", "common-mot-failures", "when-is-mot-due",

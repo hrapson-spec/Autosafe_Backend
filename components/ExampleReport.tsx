@@ -19,7 +19,6 @@ import { EXAMPLE_PLATE_PLACEHOLDER, EXAMPLE_REPORT } from '../fixtures/exampleRe
 import { suppressShellMetadata } from '../utils/shellMetadata';
 import { buildScopeDisclosure, sampleSizeBadge } from './ReportCopy';
 import { AlertTriangle, ArrowRight } from './Icons';
-import { Logo } from './Logo';
 import ReportResult from './ReportResult';
 
 export const EXAMPLE_BADGE_TEXT = 'Example report — not a real vehicle';
@@ -53,16 +52,7 @@ const ExampleReport: React.FC = () => {
 
         <div className="flex flex-col items-start justify-between gap-4 border-b border-slate-200 pb-6 md:flex-row md:items-center">
           <div>
-            <div className="flex items-center gap-2">
-              <Link
-                to="/"
-                aria-label="AutoSafe home"
-                className="rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2"
-              >
-                <Logo className="h-7 w-7" />
-              </Link>
-              <h1 className="text-2xl font-semibold text-slate-900">Vehicle report</h1>
-            </div>
+            <h1 className="text-2xl font-semibold text-slate-900">Vehicle report</h1>
             <p className="mt-1 text-slate-600">
               {report.vehicle.year ? `${report.vehicle.year} ` : ''}
               {report.vehicle.make} {report.vehicle.model}

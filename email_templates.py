@@ -1090,3 +1090,45 @@ AutoSafe - {{ base_url }}
         "html": html_body,
         "text": text_body,
     }
+
+
+def generate_b2b_enquiry_notification(
+    enquiry_id: str,
+    name: str,
+    work_email: str,
+    company: str,
+    segment: str,
+    monthly_volume: str,
+    notes: Optional[str] = None,
+) -> Dict[str, str]:
+    """Owner notification for a /business enquiry (WP8). All values are
+    autoescaped in HTML; the subject carries no free text from the sender
+    beyond the single-line, control-character-free company name."""
+    context = dict(
+        enquiry_id=enquiry_id, name=name, work_email=work_email, company=company,
+        segment=segment, monthly_volume=monthly_volume, notes=notes or "",
+    )
+    html_template = _jinja_env.from_string("""
+        <div style="font-family: Arial, sans-serif; max-width: 560px; color: #1f2937;">
+            <h2 style="margin: 0 0 12px 0;">New business enquiry</h2>
+            <table style="border-collapse: collapse; font-size: 14px;">
+                <tr><td style="padding: 4px 12px 4px 0; color: #64748B;">Name</td><td>{{ name }}</td></tr>
+                <tr><td style="padding: 4px 12px 4px 0; color: #64748B;">Work email</td><td>{{ work_email }}</td></tr>
+                <tr><td style="padding: 4px 12px 4px 0; color: #64748B;">Company</td><td>{{ company }}</td></tr>
+                <tr><td style="padding: 4px 12px 4px 0; color: #64748B;">Segment</td><td>{{ segment }}</td></tr>
+                <tr><td style="padding: 4px 12px 4px 0; color: #64748B;">Monthly volume</td><td>{{ monthly_volume }}</td></tr>
+                <tr><td style="padding: 4px 12px 4px 0; color: #64748B; vertical-align: top;">Notes</td><td style="white-space: pre-wrap;">{{ notes }}</td></tr>
+            </table>
+            <p style="font-size: 12px; color: #64748B;">Enquiry id: {{ enquiry_id }}. Stored in b2b_enquiries; deleted after 12 months.</p>
+        </div>
+    """)
+    text_template = _jinja_env.from_string(
+        "New business enquiry\n\nName: {{ name }}\nWork email: {{ work_email }}\nCompany: {{ company }}\n"
+        "Segment: {{ segment }}\nMonthly volume: {{ monthly_volume }}\nNotes: {{ notes }}\n\n"
+        "Enquiry id: {{ enquiry_id }}\n"
+    )
+    return {
+        "subject": f"New API enquiry: {company}",
+        "html": html_template.render(**context),
+        "text": text_template.render(**context),
+    }

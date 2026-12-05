@@ -19,6 +19,41 @@
   }
 }
 
+/* The sticky site header (61px tall) would cover in-page anchor targets, so every
+   fragment jump and scrollIntoView lands 8px clear of it. Keep in step with
+   static/site-chrome.css (same offset for server-rendered and static pages). */
+/* The cookie banner is a fixed bottom bar: keyboard focus and anchor jumps must not land under it
+   either (QA F3). --consent-h is published by the banner script and removed on a choice. */
+html {
+  scroll-padding-top: 69px;
+  scroll-padding-bottom: var(--consent-h, 0px);
+}
+
+/* Short phones (QA F1): the first-visit stack is measurement notice + sticky header + hero + cookie
+   banner. At 360x640 the unmodified hero left "Check this car" and "Try an example car" under the
+   banner. Below 768px wide and 800px tall the hero tightens (smaller headline, gaps and card padding)
+   so the form sits above the banner; taller screens are unchanged. */
+@media (max-height: 800px) and (max-width: 767px) {
+  #main-content .home-hero {
+    padding-top: 1rem;
+    padding-bottom: 2rem;
+  }
+  #main-content .home-hero-stack {
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  #main-content .home-hero-text > :not(:last-child) {
+    margin-block-end: 0.5rem;
+  }
+  #main-content .home-hero-title {
+    font-size: 2.25rem;
+    line-height: 1.1;
+  }
+  #main-content .hero-form-card {
+    padding: 1.25rem;
+  }
+}
+
 /* Restore the v3 font stack; v4's theme layer otherwise loses to the
    pre-existing unlayered font rule in index.html. No remote font is loaded. */
 .font-serif {

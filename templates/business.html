@@ -1,0 +1,232 @@
+{% extends "seo_base.html" %}
+
+{% block title %}AutoSafe for business: MOT failure risk and repair exposure, as model estimates{% endblock %}
+{% block meta_description %}Model estimates of UK MOT failure risk and indicative repair exposure for dealers, insurers, warranty providers and fleets. Join the API waitlist.{% endblock %}
+{% block og_title %}AutoSafe for business: model estimates of MOT failure risk{% endblock %}
+{% block og_description %}Model estimates of UK MOT failure risk and indicative repair exposure for dealers, insurers, warranty providers and fleets.{% endblock %}
+{% block twitter_title %}AutoSafe for business: model estimates of MOT failure risk{% endblock %}
+{% block twitter_description %}Model estimates of UK MOT failure risk and indicative repair exposure for businesses. Join the API waitlist.{% endblock %}
+{% block canonical_url %}https://www.autosafe.one/business{% endblock %}
+{% block robots_meta %}{% if noindex %}<meta name="robots" content="noindex, nofollow">{% endif %}{% endblock %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<style>
+    .b2b-lede { font-size: 1.125rem; color: var(--text-secondary); }
+    .b2b-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.5rem 0 0.5rem; }
+    .b2b-btn { display: inline-block; padding: 0.75rem 1.25rem; border-radius: 8px; font-weight: 700; text-decoration: none; border: 2px solid #1a1a1a; cursor: pointer; font-size: 1rem; font-family: inherit; }
+    /* Pseudo-class selectors so these outrank seo_base's global a:hover colour. */
+    .b2b-btn-primary, .b2b-btn-primary:visited, .b2b-btn-primary:hover, .b2b-btn-primary:focus { background: #1a1a1a; color: #fff; }
+    .b2b-btn-primary:hover, .b2b-btn-primary:focus { background: #374151; color: #fff; }
+    .b2b-btn-secondary, .b2b-btn-secondary:visited, .b2b-btn-secondary:hover, .b2b-btn-secondary:focus { background: transparent; color: #1a1a1a; }
+    .b2b-btn-secondary:hover, .b2b-btn-secondary:focus { background: #e2e8f0; color: #1a1a1a; }
+    .b2b-btn:focus-visible, .b2b-field input:focus-visible, .b2b-field select:focus-visible, .b2b-field textarea:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+    .b2b-note { font-size: 0.875rem; color: var(--text-secondary); }
+    .b2b-cards { display: grid; gap: 1rem; margin: 1rem 0 2rem; }
+    .b2b-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem 1.5rem; }
+    .b2b-card h3 { margin-top: 0; }
+    .b2b-card p { margin-bottom: 0; }
+    .b2b-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; list-style: none; margin: 0.75rem 0 1rem; }
+    .b2b-chips li { background: #e2e8f0; border-radius: 999px; padding: 0.25rem 0.85rem; font-size: 0.9rem; margin: 0; }
+    .b2b-stat { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem 1.5rem; margin: 1rem 0; }
+    .b2b-stat .b2b-big { display: block; font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; }
+    .b2b-code { background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 1rem; overflow-x: auto; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 28rem; margin: 0.5rem 0; }
+    .b2b-code .j-key { color: #93c5fd; }
+    .b2b-code .j-str { color: #86efac; }
+    .b2b-code .j-num { color: #fcd34d; }
+    .b2b-code .j-lit { color: #f9a8d4; }
+    .b2b-form { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem 1.5rem; }
+    .b2b-field { margin-bottom: 1rem; }
+    .b2b-field label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+    .b2b-field input, .b2b-field select, .b2b-field textarea { width: 100%; box-sizing: border-box; padding: 0.6rem 0.75rem; border: 1px solid #94a3b8; border-radius: 8px; font: inherit; background: #fff; }
+    .b2b-field .b2b-err { color: #b91c1c; font-size: 0.875rem; margin: 0.25rem 0 0; }
+    .b2b-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+    .b2b-alert { border-left: 4px solid #b91c1c; background: #fef2f2; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; }
+    .b2b-ok { border-left: 4px solid #059669; background: #ecfdf5; padding: 0.75rem 1rem; border-radius: 6px; }
+    [hidden] { display: none !important; }
+    @media (min-width: 900px) { .b2b-cards { grid-template-columns: 1fr; } }
+</style>
+
+{% if view == "notice" %}
+<h1>{{ notice_title }}</h1>
+<p>{{ notice_text }}</p>
+<p><a href="/business">Back to AutoSafe for business</a> &middot; <a href="/">AutoSafe home</a></p>
+{% else %}
+
+<section aria-labelledby="b2b-hero">
+    <h1 id="b2b-hero">Model estimates of MOT failure risk and repair exposure for UK vehicles, built for business</h1>
+    <p class="b2b-lede">AutoSafe produces a model estimate of a vehicle&rsquo;s chance of failing its next MOT from its recorded MOT history, with an indicative repair cost range. Estimates are one input to your own decisions. They are not inspections, diagnoses or guarantees.</p>
+    <div class="b2b-actions">
+        <a class="b2b-btn b2b-btn-primary" href="#enquiry">Request API access</a>
+        <a class="b2b-btn b2b-btn-secondary" href="/app/example">See an example report</a>
+    </div>
+    <p class="b2b-note">API access is by waitlist. There is no public API yet, and we make no commitment on availability or timing.</p>
+</section>
+
+<section aria-labelledby="b2b-uses">
+    <h2 id="b2b-uses">Where businesses could use it</h2>
+    <div class="b2b-cards">
+        <article class="b2b-card">
+            <h3>Dealers and auctions</h3>
+            <p>Consider likely MOT failure risk and repair exposure when appraising part-exchanges and auction stock, alongside a physical inspection.</p>
+        </article>
+        <article class="b2b-card">
+            <h3>Insurers and warranty providers</h3>
+            <p>Use vehicle-level model estimates of MOT failure risk as one input to your own analysis of MOT-related cover. AutoSafe does not provide underwriting advice or pricing.</p>
+        </article>
+        <article class="b2b-card">
+            <h3>Fleets and leasing</h3>
+            <p>Prioritise pre-MOT checks and maintenance planning across a fleet using per-vehicle estimates.</p>
+        </article>
+    </div>
+</section>
+
+<section aria-labelledby="b2b-proof">
+    <h2 id="b2b-proof">What is behind the estimates</h2>
+    <div class="b2b-stat">
+        <span class="b2b-big">{{ "{:,}".format(dataset_total_tests) }} MOT test records</span>
+        <span>The comparison dataset is built from {{ "{:,}".format(dataset_total_tests) }} recorded MOT tests (tests, not individual cars). It is a fixed aggregate, not a current or UK-wide measure.</span>
+    </div>
+    <p>Each report covers seven MOT component categories. Component entries are for comparing categories within one report, not as stand-alone probabilities.</p>
+    <ul class="b2b-chips" aria-label="Component categories">
+        <li>Brakes</li>
+        <li>Suspension</li>
+        <li>Tyres</li>
+        <li>Steering</li>
+        <li>Visibility</li>
+        <li>Lamps &amp; electrical</li>
+        <li>Body &amp; chassis</li>
+    </ul>
+
+    <h3>Example response</h3>
+    <p class="b2b-note">Synthetic values for a fictitious vehicle, shown to illustrate the structure of the AutoSafe version 2 report contract. This is not output for a real vehicle, and it does not describe a service you can call today.</p>
+    <pre class="b2b-code" tabindex="0" aria-label="Example report response with synthetic values"><code>{{ example_json }}</code></pre>
+</section>
+
+<section id="enquiry" aria-labelledby="b2b-form-h">
+    <h2 id="b2b-form-h">Request API access</h2>
+    <p>Tell us about your business and we will reply by email. We use these details only to respond to your enquiry; see the <a href="/privacy#business-enquiries">privacy notice</a>.</p>
+
+    <div id="b2b-success" class="b2b-ok" role="status" tabindex="-1" hidden>
+        <strong>Thank you. Your enquiry has been received.</strong> We will reply to the work email address you gave. We make no commitment on API availability or timing.
+    </div>
+
+    <form id="b2b-form" class="b2b-form" method="post" action="/api/b2b-enquiries" {% if errors %}data-has-errors="1"{% endif %}>
+        {% if errors %}
+        <div class="b2b-alert" role="alert" tabindex="-1" id="b2b-errors">
+            <strong>Please check the form.</strong>
+            <ul>
+                {% for field, message in errors.items() %}<li>{{ message }}</li>{% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        <div id="b2b-status" class="b2b-note" role="status" aria-live="polite"></div>
+
+        <div class="b2b-field">
+            <label for="b2b-name">Name</label>
+            <input id="b2b-name" name="name" type="text" required maxlength="100" autocomplete="name" value="{{ values.get('name', '') }}"{% if errors.get('name') %} aria-invalid="true"{% endif %}>
+        </div>
+        <div class="b2b-field">
+            <label for="b2b-email">Work email</label>
+            <input id="b2b-email" name="work_email" type="email" required maxlength="254" autocomplete="email" value="{{ values.get('work_email', '') }}"{% if errors.get('work_email') %} aria-invalid="true"{% endif %}>
+        </div>
+        <div class="b2b-field">
+            <label for="b2b-company">Company</label>
+            <input id="b2b-company" name="company" type="text" required maxlength="150" autocomplete="organization" value="{{ values.get('company', '') }}"{% if errors.get('company') %} aria-invalid="true"{% endif %}>
+        </div>
+        <div class="b2b-field">
+            <label for="b2b-segment">Your business</label>
+            <select id="b2b-segment" name="segment" required>
+                <option value="">Choose one</option>
+                {% for key, label in segments.items() %}<option value="{{ key }}"{% if values.get('segment') == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="b2b-field">
+            <label for="b2b-volume">Estimated monthly lookups</label>
+            <select id="b2b-volume" name="monthly_volume" required>
+                <option value="">Choose one</option>
+                {% for key, label in volumes.items() %}<option value="{{ key }}"{% if values.get('monthly_volume') == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="b2b-field">
+            <label for="b2b-notes">Notes (optional)</label>
+            <textarea id="b2b-notes" name="notes" rows="4" maxlength="2000">{{ values.get('notes', '') }}</textarea>
+        </div>
+        <div class="b2b-hp" aria-hidden="true">
+            <label for="b2b-hp-field">Leave this field empty</label>
+            <input id="b2b-hp-field" name="hp_field" type="text" tabindex="-1" autocomplete="off" value="">
+        </div>
+        <button type="submit" class="b2b-btn b2b-btn-primary">Send enquiry</button>
+        <p class="b2b-note">Prefer email? Write to <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
+    </form>
+</section>
+
+<script>
+(function () {
+  var form = document.getElementById('b2b-form');
+  var errBox = document.getElementById('b2b-errors');
+  if (errBox) { errBox.focus(); }
+  if (!form || !window.fetch) { return; }
+  var FIELDS = ['name', 'work_email', 'company', 'segment', 'monthly_volume', 'notes', 'hp_field'];
+  var contact = form.querySelector('a[href^="mailto:"]');
+  var contactAddress = contact ? contact.textContent : '';
+
+  function track(segment, volume) {
+    // Same consent gate as the SEO pages: nothing is sent unless the visitor
+    // accepted, and Global Privacy Control is honoured. No personal data.
+    try {
+      if (navigator.globalPrivacyControl === true) { return; }
+      if (localStorage.getItem('autosafe_consent') !== 'accepted') { return; }
+      if (typeof gtag === 'function') {
+        gtag('event', 'b2b_enquiry_submitted', { segment: segment, monthly_volume: volume });
+      }
+    } catch (e) {}
+  }
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var status = document.getElementById('b2b-status');
+    var button = form.querySelector('button[type="submit"]');
+    var data = {};
+    FIELDS.forEach(function (k) { var el = form.elements[k]; data[k] = el ? el.value : ''; });
+    button.disabled = true;
+    status.textContent = 'Sending...';
+    fetch(form.getAttribute('action'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(data),
+      credentials: 'same-origin',
+      cache: 'no-store'
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (b) { return { s: r.status, b: b }; });
+    }).then(function (res) {
+      if (res.s === 201) {
+        track(data.segment, data.monthly_volume);
+        form.hidden = true;
+        var ok = document.getElementById('b2b-success');
+        ok.hidden = false;
+        ok.focus();
+        return;
+      }
+      button.disabled = false;
+      if (res.s === 422 && res.b && res.b.errors) {
+        var msgs = Object.keys(res.b.errors).map(function (k) { return res.b.errors[k]; });
+        status.textContent = 'Please check the form. ' + msgs.join(' ');
+      } else if (res.b && res.b.message) {
+        status.textContent = res.b.message;
+      } else {
+        status.textContent = 'Something went wrong. Please try again or email ' + contactAddress + '.';
+      }
+    }).catch(function () {
+      button.disabled = false;
+      status.textContent = 'We could not send your enquiry. Please try again or email ' + contactAddress + '.';
+    });
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}
+
+{% block cta_heading %}Checking a single vehicle?{% endblock %}
+{% block cta_text %}The consumer check is free: see recorded MOT details and a clearly labelled estimate or comparison for one car.{% endblock %}

@@ -100,7 +100,7 @@ const HeroForm: React.FC<HeroFormProps> = ({
   };
 
   return (
-    <div className="w-full max-w-[500px] bg-white rounded-2xl shadow-sm p-8 md:p-10">
+    <div className="hero-form-card w-full max-w-[500px] bg-white rounded-2xl shadow-sm p-8 md:p-10">
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <Input
           ref={inputRef}

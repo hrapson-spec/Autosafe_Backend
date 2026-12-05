@@ -538,8 +538,9 @@ class TestSitemapInventoryInvariant(unittest.TestCase):
 
     def test_sitemap_lists_exactly_the_known_url_inventory(self):
         paths = [p for p, _ in _sitemap_entries()]
-        self.assertEqual(len(paths), 442)
-        self.assertEqual(len(set(paths)), 442)
+        # 443 -> 444: WP6 added the /guides/ index page (a new, indexable URL).
+        self.assertEqual(len(paths), 444)
+        self.assertEqual(len(set(paths)), 444)
         families = {
             "content": [p for p in paths if not p.startswith("/mot-check/") or p == "/mot-check/"],
             "hubs": [p for p in paths if p.startswith("/mot-check/problems/")],
@@ -550,7 +551,7 @@ class TestSitemapInventoryInvariant(unittest.TestCase):
                        and not p.startswith(("/mot-check/problems/", "/mot-check/compare/"))],
         }
         self.assertEqual({k: len(v) for k, v in families.items()},
-                         {"content": 14, "hubs": 7, "comparisons": 20, "makes": 30, "models": 371})
+                         {"content": 16, "hubs": 7, "comparisons": 20, "makes": 30, "models": 371})
         self.assertEqual(len(seo_pages._make_by_slug), 30)
         self.assertEqual(len(seo_pages._model_by_slug), 371)
         self.assertFalse([p for p in paths if p.endswith("-years/") or "/problems/" in p[len("/mot-check/problems/"):]])

@@ -71,6 +71,7 @@ for (const viewport of [
         return {
           actionsBottom: actions.getBoundingClientRect().bottom + window.scrollY,
           reminderTop: reminder.getBoundingClientRect().top + window.scrollY,
+          reminderBottom: reminder.getBoundingClientRect().bottom + window.scrollY,
         };
       });
       expect(geometry.reminderTop - viewport.height).toBeGreaterThan(geometry.actionsBottom + 1);
@@ -95,7 +96,11 @@ for (const viewport of [
           const line = await lastCardLine.boundingBox();
           if (line) expect(overlaps(line, b)).toBe(false);
           expect(y).toBeGreaterThan(geometry.actionsBottom);
-          expect(y + viewport.height).toBeLessThan(geometry.reminderTop + 1);
+          // The reminder form is not on screen: wholly below the viewport, or (with the
+          // three-column site footer the page now continues past the form) wholly above it.
+          const formBelow = y + viewport.height < geometry.reminderTop + 1;
+          const formAbove = y > geometry.reminderBottom - 1;
+          expect(formBelow || formAbove).toBe(true);
         }
       }
 

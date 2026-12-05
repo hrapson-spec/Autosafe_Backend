@@ -6,9 +6,8 @@
  * accidentally leak report contents into an error state.
  */
 import React, { useEffect, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { AlertCircle } from './Icons';
-import { Logo } from './Logo';
 import { Button } from './ui';
 
 export type ReportUnavailableReason = 'expired' | 'not_found' | 'error';
@@ -53,15 +52,6 @@ const ReportUnavailable: React.FC<ReportUnavailableProps> = ({ reason, onShown }
 
   return (
     <div className="min-h-screen flex flex-col font-sans text-slate-900 bg-[#F0F0F0]">
-      <nav className="w-full bg-transparent pt-8 pb-4" aria-label="Main navigation">
-        <div className="max-w-4xl mx-auto px-4 flex items-center justify-between">
-          <Link to="/app" className="flex items-center gap-3 group">
-            <Logo className="text-slate-900 w-8 h-8" />
-            <span className="font-serif font-bold text-2xl text-slate-900">AutoSafe</span>
-          </Link>
-        </div>
-      </nav>
-
       <main className="flex-grow flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md bg-white rounded-2xl shadow-sm p-8 md:p-10 text-center space-y-6">
           <div className="mx-auto w-12 h-12 rounded-full bg-red-50 flex items-center justify-center">

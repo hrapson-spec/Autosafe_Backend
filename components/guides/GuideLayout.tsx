@@ -1,8 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowLeft } from '../Icons';
-import { Logo } from '../Logo';
 import { Button } from '../ui';
 
 interface GuideLayoutProps {
@@ -31,23 +29,6 @@ const GuideLayout: React.FC<GuideLayoutProps> = ({
         <meta property="og:description" content={metaDescription} />
         <link rel="canonical" href={`https://www.autosafe.one${canonicalPath}`} />
       </Helmet>
-
-      {/* Header */}
-      <nav className="w-full bg-transparent pt-8 pb-4">
-        <div className="max-w-4xl mx-auto px-4 flex items-center justify-between">
-          <Link to="/app/" className="flex items-center gap-3 group">
-            <Logo className="text-slate-900 w-8 h-8" />
-            <span className="font-serif font-bold text-2xl text-slate-900">AutoSafe</span>
-          </Link>
-          <Link
-            to="/app/"
-            className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors text-sm"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            Back to Home
-          </Link>
-        </div>
-      </nav>
 
       {/* Content */}
       <main className="max-w-4xl mx-auto px-4 py-8">

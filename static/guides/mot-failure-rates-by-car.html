@@ -21,6 +21,8 @@
     <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
     <link rel="icon" type="image/png" href="/static/favicon.png">
     <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/site-chrome.css">
+    <script src="/static/site-chrome.js" defer></script>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -77,10 +79,30 @@
 </head>
 
 <body>
+    <header class="sc-header">
+        <div class="sc-header-inner">
+            <a class="sc-logo" href="/"><img src="/static/logo_clean.png" alt="AutoSafe" width="98" height="32"></a>
+            <nav class="sc-nav" aria-label="Main">
+                <ul class="sc-links">
+                    <li><a href="/">Check a car</a></li>
+                    <li><a href="/mot-check/">Car reliability</a></li>
+                    <li><a href="/guides/" aria-current="true">MOT guides</a></li>
+                    <li><a href="/business">For business</a></li>
+                </ul>
+                <details class="sc-menu">
+                    <summary aria-controls="sc-menu-list"><span class="sc-burger" aria-hidden="true"></span>Menu</summary>
+                    <ul class="sc-menu-list" id="sc-menu-list">
+                        <li><a href="/">Check a car</a></li>
+                        <li><a href="/mot-check/">Car reliability</a></li>
+                        <li><a href="/guides/" aria-current="true">MOT guides</a></li>
+                        <li><a href="/business">For business</a></li>
+                    </ul>
+                </details>
+            </nav>
+        </div>
+    </header>
+
     <div class="app-container" style="max-width: 100%;">
-        <header class="app-header" style="padding: 1rem 0;">
-            <div class="logo"><a href="/"><img src="/static/logo_clean.png" alt="AutoSafe" class="logo-image"></a></div>
-        </header>
 
         <main class="guide-content">
             <a href="/" class="back-link">&larr; Back to AutoSafe</a>
@@ -155,12 +177,43 @@
             </ul>
         </main>
 
-        <footer class="app-footer">
-            <p>Contains public sector information licensed under the Open Government Licence v3.0.</p>
-            <p>Independent comparison service; not official government advice.</p>
-            <div class="footer-links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:autosafehq@gmail.com">Contact</a><a href="/privacy#website-measurement" data-measurement-choices>Measurement choices</a></div>
-        </footer>
     </div>
+    <footer class="sc-footer">
+        <div class="sc-footer-inner">
+            <nav aria-label="Footer">
+                <div class="sc-footer-cols">
+                    <div>
+                        <p class="sc-footer-title" id="sc-ft-tools">Tools</p>
+                        <ul class="sc-footer-list" aria-labelledby="sc-ft-tools">
+                            <li><a href="/">Check a car</a></li>
+                            <li><a href="/mot-check/">Car make &amp; model data</a></li>
+                            <li><a href="/will-my-car-pass-mot/">Methodology</a></li>
+                            <li><a href="/business">For business &amp; API</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <p class="sc-footer-title" id="sc-ft-guides">Popular guides</p>
+                        <ul class="sc-footer-list" aria-labelledby="sc-ft-guides">
+                            <li><a href="/guides/mot-checklist">10-minute MOT checklist</a></li>
+                            <li><a href="/guides/common-mot-failures">Common MOT failures</a></li>
+                            <li><a href="/guides/mot-rules-2026">MOT rules 2026</a></li>
+                            <li><a href="/guides/mot-cost">MOT cost guide</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <p class="sc-footer-title" id="sc-ft-legal">Legal &amp; contact</p>
+                        <ul class="sc-footer-list" aria-labelledby="sc-ft-legal">
+                            <li><a href="/terms">Terms</a></li>
+                            <li><a href="/privacy">Privacy</a></li>
+                            <li><a href="mailto:autosafehq@gmail.com">Contact</a></li>
+                            <li><a href="/privacy#website-measurement" data-measurement-choices>Measurement choices</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+            <p class="sc-footer-attribution">Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">Open Government Licence v3.0</a>. Data from DVSA. Not official government advice.</p>
+        </div>
+    </footer>
 </body>
 
 </html>

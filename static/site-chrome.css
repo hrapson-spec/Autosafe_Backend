@@ -1,0 +1,54 @@
+/* Shared site header and footer for every server-rendered and static page
+ * (SITE_SPEC_20261205 WP6). The React app renders the same markup and classes
+ * from components/SiteHeader.tsx and components/SiteFooter.tsx. Below 768px the
+ * header links collapse into a <details> menu that works without JavaScript;
+ * static/site-chrome.js only adds aria-expanded, Esc and outside-click closing. */
+.sc-header, .sc-footer { box-sizing: border-box; font-family: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.4; }
+.sc-header *, .sc-footer * { box-sizing: border-box; }
+/* The header is sticky (61px tall): offset anchor jumps so targets land 8px clear of it. Keep in step with styles.css. */
+/* The consent banner is a fixed bottom bar: keep focus and anchor jumps clear of it (--consent-h is removed on a choice). */
+html { scroll-padding-top: 69px;
+  scroll-padding-bottom: var(--consent-h, 0px); }
+.sc-header { position: sticky; top: 0; z-index: 100; width: 100%; background: #fff; border-bottom: 1px solid #e2e8f0; color: #1f2937; }
+.sc-header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 72rem; margin: 0 auto; padding: 0.5rem 1rem; min-height: 56px; position: relative; }
+.sc-logo { display: inline-flex; align-items: center; min-height: 44px; border-radius: 6px; text-decoration: none; }
+.sc-logo img { display: block; height: 32px; width: auto; }
+.sc-nav { display: flex; align-items: center; }
+.sc-links { display: none; list-style: none; margin: 0; padding: 0; gap: 0.25rem; align-items: center; }
+.sc-links li, .sc-menu-list li { margin: 0; padding: 0; }
+.sc-header a, .sc-footer a { color: #374151; }
+.sc-links a, .sc-menu-list a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.75rem; border-radius: 6px; font-size: 0.95rem; font-weight: 600; color: #374151; text-decoration: none; }
+.sc-links a:hover, .sc-menu-list a:hover { background: #f1f5f9; color: #111827; text-decoration: none; }
+.sc-links a[aria-current="page"], .sc-menu-list a[aria-current="page"] { color: #111827; box-shadow: inset 0 -3px 0 #111827; border-radius: 0; background: transparent; }
+.sc-links a[aria-current="true"], .sc-menu-list a[aria-current="true"] { color: #111827; }
+.sc-header a:focus-visible, .sc-header summary:focus-visible, .sc-header button:focus-visible, .sc-footer a:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; border-radius: 4px; }
+.sc-menu { display: block; }
+.sc-menu > summary, .sc-menu-btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.875rem; border: 1px solid #94a3b8; border-radius: 8px; background: #fff; color: #1f2937; font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; list-style: none; }
+.sc-menu > summary::-webkit-details-marker { display: none; }
+.sc-menu > summary::marker { content: ''; }
+.sc-menu > summary:hover, .sc-menu-btn:hover { background: #f1f5f9; }
+.sc-burger { width: 1.1rem; height: 0.8rem; display: inline-block; background: linear-gradient(#1f2937 0 0) top / 100% 2px no-repeat, linear-gradient(#1f2937 0 0) center / 100% 2px no-repeat, linear-gradient(#1f2937 0 0) bottom / 100% 2px no-repeat; }
+.sc-menu-list { position: absolute; top: 100%; left: 0; right: 0; margin: 0; padding: 0.5rem 1rem 1rem; list-style: none; background: #fff; border-bottom: 1px solid #e2e8f0; box-shadow: 0 12px 24px rgba(15, 23, 42, 0.12); display: flex; flex-direction: column; gap: 0.125rem; }
+.sc-menu-list a { width: 100%; padding: 0 0.5rem; }
+.sc-menu-list a[aria-current="page"] { box-shadow: inset 3px 0 0 #111827; background: #f8fafc; }
+.sc-menu:not([open]) > .sc-menu-list { display: none; }
+.sc-menu-btn + .sc-menu-list[hidden] { display: none; }
+@media (min-width: 768px) {
+  .sc-links { display: flex; }
+  .sc-menu { display: none; }
+  .sc-header-inner { padding: 0.5rem 2rem; }
+}
+
+.sc-footer { width: 100%; background: #fff; border-top: 1px solid #e2e8f0; color: #4b5563; font-size: 0.875rem; padding: 2rem 1rem 1.5rem; text-align: left; clear: both; }
+.sc-footer-inner { max-width: 72rem; margin: 0 auto; }
+.sc-footer-cols { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+.sc-footer-title { margin: 0 0 0.5rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #1f2937; }
+.sc-footer-list { list-style: none; margin: 0; padding: 0; }
+.sc-footer-list li { margin: 0; padding: 0; }
+.sc-footer a { display: inline-flex; align-items: center; min-height: 44px; color: #4b5563; font-size: 0.9rem; text-decoration: none; }
+.sc-footer a:hover { color: #111827; text-decoration: underline; text-underline-offset: 3px; }
+.sc-footer-attribution { margin: 1rem 0 0; max-width: 40rem; font-size: 0.8rem; line-height: 1.55; color: #4b5563; }
+.sc-footer-attribution a { display: inline; min-height: 0; font-size: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.sc-footer-notes { margin: 0.5rem 0 0; font-size: 0.8rem; line-height: 1.55; color: #4b5563; }
+.sc-footer-copy { margin: 1rem 0 0; font-weight: 700; color: #1f2937; }
+@media (min-width: 640px) { .sc-footer-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sc-footer { padding: 2.5rem 2rem 2rem; } }

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { Routes, Route as RouterRoute, Link, useLocation, useNavigate } from 'react-router-dom';
+import { Routes, Route as RouterRoute, useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import HeroForm from './components/HeroForm';
 import SiteFooter from './components/SiteFooter';
+import SiteHeader from './components/SiteHeader';
 
 const ReportScreen = lazy(() => import('./components/ReportScreen'));
 const ExampleReport = lazy(() => import('./components/ExampleReport'));
@@ -14,7 +15,6 @@ import { getPublicStats } from './services/autosafeApi';
 import { createReport } from './services/reportApi';
 import { ReportApiError, mapErrorToMessage } from './services/errorMessages';
 import { AlertCircle, BrainCircuit, Database, Route } from './components/Icons';
-import { Logo } from './components/Logo';
 import {
   lookupErrorCodeFor,
   trackConversion,
@@ -90,33 +90,14 @@ function HomePage({ onSubmit, isLoading, errorMessage, stats, initialRegistratio
         <meta property="og:description" content="Recorded MOT history and clearly labelled results to help you prepare. A report cannot inspect your car or guarantee its next MOT result." />
         <link rel="canonical" href="https://www.autosafe.one/" />
       </Helmet>
-      {/* Navbar - Elegant, Classy, Prominent Logo */}
-      <nav className="w-full bg-transparent pt-12 pb-8 z-50" aria-label="Main navigation">
-        <div className="max-w-7xl mx-auto px-4 flex justify-center">
-          <Link
-            to="/app"
-            className="flex items-center gap-4 group bg-transparent border-none cursor-pointer focus:ring-2 focus:ring-slate-900 focus:ring-offset-4 rounded-lg"
-            aria-label="AutoSafe - Return to home"
-          >
-            <div className="relative">
-              <Logo className="text-slate-900 w-10 h-10 transition-transform duration-500 group-hover:scale-105" />
-              <div className="absolute -inset-2 bg-slate-400/20 rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-700" aria-hidden="true" />
-            </div>
-            <span className="font-serif font-bold text-4xl tracking-tight text-slate-900 leading-none">
-              AutoSafe
-            </span>
-          </Link>
-        </div>
-      </nav>
-
       <main id="main-content" className="flex-grow flex flex-col">
         {/* Landing Hero Section - Centered Layout */}
-        <div className="relative flex-grow flex flex-col items-center justify-start pt-12 pb-20 px-4 md:px-6">
+        <div className="home-hero relative flex-grow flex flex-col items-center justify-start pt-12 pb-20 px-4 md:px-6">
 
-          <div className="relative z-10 w-full max-w-3xl mx-auto flex flex-col items-center gap-12 mb-10">
+          <div className="home-hero-stack relative z-10 w-full max-w-3xl mx-auto flex flex-col items-center gap-12 mb-10">
 
             {/* Text Section - Centered */}
-            <div className="text-center space-y-6">
+            <div className="home-hero-text text-center space-y-6">
               <h1 className="home-hero-title text-5xl md:text-7xl font-serif font-medium text-slate-900 tracking-tight leading-tight">
                 Fix it before they find it.
               </h1>
@@ -363,6 +344,7 @@ const App: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <SiteHeader />
       <Suspense fallback={<div className="flex justify-center py-20"><div className="animate-spin h-8 w-8 border-2 border-slate-300 border-t-slate-900 rounded-full" /></div>}>
         <Routes>
           <RouterRoute path="/" element={<HomePage {...homeProps} />} />
