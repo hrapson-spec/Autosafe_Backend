@@ -82,13 +82,13 @@
       }
     },
     "seo_pages.py": {
-      "sha256": "73b812af2244acfdc7db567ed47989348012e192b546296d378480a9b3cea453",
+      "sha256": "ef095bb126aa402e245ea184cdcc1136b04ccc02e5ee154e2512fea87cf2c317",
       "significant_revision": "2026-07-11",
       "reason": "f34319e 2026-07-11: retired local/insight pages; reworded Python-built page text (404 messages, link selection)",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Route five existing pilot pages to separate content templates; empty extension blocks preserve all other rendered pages and their revision dates"
+        "reason": "WP8: /business sitemap entry only; no change to other pages' content"
       }
     },
     "templates/seo_base.html": {
@@ -241,6 +241,16 @@
         "reason": "OA-006 E range suppression; self-referencing canonical"
       }
     },
+    "templates/business.html": {
+      "sha256": "6c60901bc96b7265584867a29b13f839be720b75acf88426b80331980ff2fb50",
+      "significant_revision": "2026-12-05",
+      "reason": "WP8: new /business B2B page (waitlist wording, approved dataset figure, synthetic v2 example)",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": true,
+        "reason": "WP8: new /business B2B page (waitlist wording, approved dataset figure, synthetic v2 example)"
+      }
+    },
     "static/terms.html": {
       "sha256": "cdc86afa4623f1282cca58d2652f3eea42c7112554353578ed6c6ac90ca8afdc",
       "significant_revision": "2026-07-17",
@@ -252,13 +262,13 @@
       }
     },
     "static/privacy.html": {
-      "sha256": "a079458fc0ea171b1e1a0ace92a21980428812bf6b9ca6acd5f9ae0314c00e6f",
-      "significant_revision": "2026-10-02",
-      "reason": "Clarify the visible objection fallback when lasting browser preference storage is unavailable",
+      "sha256": "d9e5772a28486a204913f479eba11451f33da99f88679a48c9e574314834ad7b",
+      "significant_revision": "2026-12-05",
+      "reason": "WP8: added Business enquiries section (data, purpose, lawful basis, 12-month retention, recipients)",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": true,
-        "reason": "Clarify the visible objection fallback when lasting browser preference storage is unavailable"
+        "reason": "WP8: added Business enquiries section (data, purpose, lawful basis, 12-month retention, recipients)"
       }
     },
     "static/guides/mot-checklist.html": {
