@@ -7,7 +7,9 @@
 
 export interface RegistrationQuery {
   registration: string;
-  postcode: string;
+  // Optional since SITE_SPEC_20261205 R1: the lookup card asks for the
+  // registration only. The API has always accepted a missing postcode.
+  postcode?: string | null;
 }
 
 // Lead Capture Types

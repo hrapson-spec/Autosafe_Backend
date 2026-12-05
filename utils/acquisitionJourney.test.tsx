@@ -30,8 +30,11 @@ vi.mock('../services/autosafeApi', () => ({
   submitMotReminder: vi.fn(),
 }));
 vi.mock('./analytics', () => ({
+  lookupErrorCodeFor: vi.fn(() => 'server_error'),
   trackConversion: vi.fn(),
   trackFunnel: vi.fn(),
+  trackLookupFailed: vi.fn(),
+  trackLookupSubmitted: vi.fn(),
   trackPageView: vi.fn(),
   trackReportView: vi.fn(),
 }));
@@ -57,7 +60,6 @@ async function journey() {
   const user = userEvent.setup();
   renderApp('/app');
   await user.type(screen.getByLabelText('Registration Number', { exact: false }), 'AB12CDE');
-  await user.type(screen.getByRole('textbox', { name: 'Postcode' }), 'SW1A 1AA');
   await user.click(screen.getByRole('button', { name: /check this car/i }));
   await screen.findByTestId('comparison-result');
 }

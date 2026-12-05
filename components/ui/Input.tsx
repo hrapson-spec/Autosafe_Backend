@@ -10,6 +10,10 @@ interface InputProps {
   onBlur?: () => void;
   error?: string;
   success?: boolean;
+  /** Error styling and aria-invalid without rendering a message here (the
+   * message lives elsewhere, e.g. a page-level alert referenced by describedBy). */
+  invalid?: boolean;
+  describedBy?: string;
   required?: boolean;
   maxLength?: number;
   uppercase?: boolean;
@@ -29,6 +33,8 @@ const Input = forwardRef<HTMLInputElement, InputProps>(({
   onBlur,
   error,
   success,
+  invalid = false,
+  describedBy,
   required = false,
   maxLength,
   uppercase = false,
@@ -44,7 +50,8 @@ const Input = forwardRef<HTMLInputElement, InputProps>(({
 
   const baseInputStyles = "w-full px-4 py-3.5 bg-white border rounded-lg appearance-none transition-all text-slate-900 placeholder-slate-400";
 
-  const stateStyles = error
+  const hasError = Boolean(error) || invalid;
+  const stateStyles = hasError
     ? "border-red-300 focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:border-red-500"
     : success
     ? "border-green-300 focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:border-green-500"
@@ -71,8 +78,8 @@ const Input = forwardRef<HTMLInputElement, InputProps>(({
         maxLength={maxLength}
         required={required}
         aria-label={ariaLabel}
-        aria-invalid={error ? 'true' : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-invalid={hasError ? 'true' : undefined}
+        aria-describedby={error ? `${id}-error` : describedBy}
         className={`${baseInputStyles} ${stateStyles} ${uppercase ? 'uppercase font-medium tracking-wide' : ''} ${inputClassName}`}
       />
       {error && (
