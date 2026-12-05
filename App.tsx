@@ -169,7 +169,7 @@ function HomePage({ onSubmit, isLoading, errorMessage, stats, initialRegistratio
           {errorMessage && (
             <div
               id={LOOKUP_ERROR_ID}
-              className="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-white text-red-600 px-6 py-3 rounded-full shadow-lg border border-red-100 flex items-center gap-2 z-50"
+              className="fixed bottom-[calc(2rem_+_var(--consent-h,0px))] left-1/2 transform -translate-x-1/2 bg-white text-red-600 px-6 py-3 rounded-full shadow-lg border border-red-100 flex items-center gap-2 z-50"
               role="alert"
             >
               <AlertCircle className="w-5 h-5" aria-hidden="true" />

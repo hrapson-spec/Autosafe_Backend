@@ -180,6 +180,9 @@ describe('App: submit failure (remount regression)', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(mapErrorToMessage('vehicle_not_found'));
+    // QA F2: the toast is fixed to the bottom, so it is lifted by the cookie banner's reserved height
+    // (--consent-h on <html>, 0px once a choice is made) and never sits under it.
+    expect(alert.className).toContain('bottom-[calc(2rem_+_var(--consent-h,0px))]');
 
     // Load-bearing: before the HomePage hoist, an App re-render (triggered
     // here by setError) recreated HomePage as a new component type each
