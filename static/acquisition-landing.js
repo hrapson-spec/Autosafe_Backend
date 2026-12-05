@@ -143,13 +143,17 @@
   var STYLE_ID = 'autosafe-measurement-style';
   var BAR_CSS = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 12px;padding:4px 10px;'
     + 'background:#f1f5f9;border-bottom:1px solid #e2e8f0;color:#334155;font:12.5px/1.35 system-ui,-apple-system,sans-serif;text-align:center';
-  var PANEL_CSS = 'position:fixed;left:12px;bottom:12px;right:12px;max-width:420px;box-sizing:border-box;z-index:10000;'
+  var PANEL_CSS = 'position:fixed;left:12px;bottom:calc(12px + var(--consent-h,0px));right:12px;max-width:420px;box-sizing:border-box;z-index:10000;'
     + 'display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 14px;background:#fff;color:#1e293b;'
     + 'border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.18);font:14px/1.45 system-ui,-apple-system,sans-serif;text-align:left';
   function ensureStyle() {
     if (document.getElementById(STYLE_ID)) return;
     var style = document.createElement('style'); style.id = STYLE_ID;
-    style.textContent = '#autosafe-measurement-control a{color:#1e293b;text-decoration:underline;text-underline-offset:2px}'
+    // The cookie banner publishes its occupied height as --consent-h on <html>; the panel
+    // sits above it so both sets of controls stay usable. From 900px the banner is a
+    // bottom-right toast that cannot meet this left-anchored panel, so no lift there.
+    style.textContent = '@media (min-width:900px){#autosafe-measurement-control{--consent-h:0px}}'
+      + '#autosafe-measurement-control a{color:#1e293b;text-decoration:underline;text-underline-offset:2px}'
       + '#autosafe-measurement-control a:hover{color:#000}'
       + '#autosafe-measurement-control button{font:inherit;min-height:26px;padding:1px 10px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#1e293b;cursor:pointer}'
       + '#autosafe-measurement-control button:hover:not(:disabled){background:#e2e8f0}'

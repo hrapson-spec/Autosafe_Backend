@@ -1,0 +1,140 @@
+/**
+ * Cookie banner / measurement panel / garage modal layout (SITE_SPEC QA fixes A1-A4).
+ *
+ * The banner is the inline bootstrap in index.html. Geometry is asserted from
+ * bounding boxes and elementFromPoint, not by eye. Consent semantics are
+ * asserted as well: nothing is stored and no tag loads until a choice is made.
+ */
+import { test, expect } from './helpers/setup';
+import { mockGetReport } from './helpers/mockApi';
+import { fixtureVehiclePrediction } from '../fixtures/reportResponses';
+import type { Page } from '@playwright/test';
+
+const TOKEN = fixtureVehiclePrediction.report_token as string;
+
+test.beforeEach(async ({ page }) => {
+  // Registered after setup.ts's 'declined' seed (init scripts run in order): first visit.
+  await page.addInitScript(() => window.localStorage.removeItem('autosafe_consent'));
+});
+
+const bannerTop = (page: Page) =>
+  page.evaluate(() => document.getElementById('consent-banner')!.getBoundingClientRect().top);
+
+async function openExample(page: Page) {
+  await page.goto('/app/example');
+  await expect(page.locator('#consent-banner')).toBeVisible();
+  await page.waitForTimeout(600); // page fade-in
+}
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 720 },
+]) {
+  test.describe(`A1 reserved space at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('banner publishes --consent-h, pads the page, and the last footer link scrolls clear of it', async ({ page }) => {
+      await openExample(page);
+      const h = await page.evaluate(() => document.documentElement.style.getPropertyValue('--consent-h'));
+      const top = await bannerTop(page);
+      expect(parseFloat(h)).toBeGreaterThanOrEqual(viewport.height - top - 1);
+      expect(parseFloat(h)).toBeGreaterThan(20);
+      expect(await page.evaluate(() => getComputedStyle(document.body).paddingBottom)).toBe(`${parseFloat(h)}px`);
+
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(300);
+      const lastLinkBottom = await page.evaluate(() => {
+        const els = Array.from(document.querySelectorAll('footer a, footer button')).filter((e) => e.getBoundingClientRect().height > 0);
+        return Math.max(...els.map((e) => e.getBoundingClientRect().bottom));
+      });
+      expect(lastLinkBottom).toBeLessThanOrEqual((await bannerTop(page)) + 0.5);
+      // Nothing was stored or loaded by merely showing the banner.
+      expect(await page.evaluate(() => window.localStorage.getItem('autosafe_consent'))).toBeNull();
+      expect(await page.evaluate(() => !!document.querySelector('script[src*="googletagmanager"]'))).toBe(false);
+
+      // An explicit choice removes the banner and the reservation.
+      await page.getByRole('button', { name: 'Decline' }).click();
+      await expect(page.locator('#consent-banner')).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--consent-h'))).toBe('');
+      expect(await page.evaluate(() => window.localStorage.getItem('autosafe_consent'))).toBe('declined');
+    });
+  });
+}
+
+test.describe('A2 garage modal at 390x844', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the banner is hidden while the dialog is open, returns after, and no choice is implied', async ({ page }) => {
+    await mockGetReport(page, TOKEN, fixtureVehiclePrediction, 200);
+    await page.goto(`/app/report/${TOKEN}`);
+    await expect(page.getByTestId('vehicle-prediction-result')).toBeVisible();
+    await expect(page.locator('#consent-banner')).toBeVisible();
+    await page.getByRole('button', { name: /^Brakes/ }).click();
+    await page.getByRole('button', { name: 'Get quotes for Brakes' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Get matched with a garage' });
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('#consent-banner')).toBeHidden();
+    await dialog.getByLabel(/^email/i).fill('driver@example.com');
+    await dialog.getByLabel(/^postcode/i).fill('SW1A 1AA');
+    await dialog.getByText(/I agree AutoSafe may share/).click();
+    const submit = dialog.getByRole('button', { name: /find garages near me|book a pre-mot check|request a pre-mot inspection/i });
+    const covered = await submit.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !(t && (t === el || el.contains(t)));
+    });
+    expect(covered).toBe(false);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('#consent-banner')).toBeVisible();
+    expect(await page.evaluate(() => window.localStorage.getItem('autosafe_consent'))).toBeNull();
+    expect(await page.evaluate(() => document.documentElement.hasAttribute('data-as-modal-open'))).toBe(false);
+  });
+});
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+]) {
+  test.describe(`A3 measurement panel above the banner at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('both sets of controls are usable (not covered, not overlapping)', async ({ page }) => {
+      await openExample(page);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.getByRole('link', { name: 'Measurement choices' }).evaluate((e) => (e as HTMLElement).click());
+      const panel = page.locator('#autosafe-measurement-control');
+      await expect(panel).toBeVisible();
+      const geometry = await page.evaluate(() => {
+        const p = document.getElementById('autosafe-measurement-control')!.getBoundingClientRect();
+        const b = document.getElementById('consent-banner')!.getBoundingClientRect();
+        const reachable = (sel: string) => Array.from(document.querySelectorAll(sel)).every((el) => {
+          const r = el.getBoundingClientRect();
+          const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return !!t && (t === el || el.contains(t));
+        });
+        return {
+          panelBottom: p.bottom, bannerTop: b.top,
+          panelControls: reachable('#autosafe-measurement-control button, #autosafe-measurement-control a'),
+          bannerControls: reachable('#consent-accept, #consent-decline'),
+        };
+      });
+      expect(geometry.panelBottom).toBeLessThanOrEqual(geometry.bannerTop);
+      expect(geometry.panelControls).toBe(true);
+      expect(geometry.bannerControls).toBe(true);
+    });
+  });
+}
+
+test.describe('A4 reminder form at 768x1024', () => {
+  test.use({ viewport: { width: 768, height: 1024 } });
+
+  test('the report has no horizontal overflow', async ({ page }) => {
+    await mockGetReport(page, TOKEN, fixtureVehiclePrediction, 200);
+    await page.goto(`/app/report/${TOKEN}`);
+    await expect(page.getByTestId('vehicle-prediction-result')).toBeVisible();
+    await page.waitForTimeout(600);
+    const o = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+    expect(o.sw).toBeLessThanOrEqual(o.cw);
+  });
+});

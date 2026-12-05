@@ -52,6 +52,23 @@ describe('GarageFinderModal', () => {
     cleanup();
   });
 
+  it('flags <html> while open so the cookie banner steps aside, and clears it on close', () => {
+    const { rerender, unmount } = render(
+      <GarageFinderModal isOpen onClose={vi.fn()} onSubmitSuccess={vi.fn()} report={fixtureExactHigh} />
+    );
+    expect(document.documentElement.hasAttribute('data-as-modal-open')).toBe(true);
+    rerender(
+      <GarageFinderModal isOpen={false} onClose={vi.fn()} onSubmitSuccess={vi.fn()} report={fixtureExactHigh} />
+    );
+    expect(document.documentElement.hasAttribute('data-as-modal-open')).toBe(false);
+    rerender(
+      <GarageFinderModal isOpen onClose={vi.fn()} onSubmitSuccess={vi.fn()} report={fixtureExactHigh} />
+    );
+    expect(document.documentElement.hasAttribute('data-as-modal-open')).toBe(true);
+    unmount();
+    expect(document.documentElement.hasAttribute('data-as-modal-open')).toBe(false);
+  });
+
   it('omits the mileage key (not undefined/null) when effective_value is null, but still includes mileage_source', async () => {
     const user = userEvent.setup();
     render(
