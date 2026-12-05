@@ -92,12 +92,12 @@ function HomePage({ onSubmit, isLoading, errorMessage, stats, initialRegistratio
       </Helmet>
       <main id="main-content" className="flex-grow flex flex-col">
         {/* Landing Hero Section - Centered Layout */}
-        <div className="relative flex-grow flex flex-col items-center justify-start pt-12 pb-20 px-4 md:px-6">
+        <div className="home-hero relative flex-grow flex flex-col items-center justify-start pt-12 pb-20 px-4 md:px-6">
 
-          <div className="relative z-10 w-full max-w-3xl mx-auto flex flex-col items-center gap-12 mb-10">
+          <div className="home-hero-stack relative z-10 w-full max-w-3xl mx-auto flex flex-col items-center gap-12 mb-10">
 
             {/* Text Section - Centered */}
-            <div className="text-center space-y-6">
+            <div className="home-hero-text text-center space-y-6">
               <h1 className="home-hero-title text-5xl md:text-7xl font-serif font-medium text-slate-900 tracking-tight leading-tight">
                 Fix it before they find it.
               </h1>

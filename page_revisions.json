@@ -12,23 +12,23 @@
       }
     },
     "App.tsx": {
-      "sha256": "12c8db89e6e24d63d81a71f192ee3267b452822a5abb4444674dae46852481ed",
+      "sha256": "34847333a3b1419906134d44e58a3a4bb31d12da8d31f83e59b2cbdd198680b7",
       "significant_revision": "2026-10-02",
       "reason": "Restore the original homepage subtitle and Free & instant badge at the owner\u2019s instruction",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
-        "reason": "error toast sits above the consent bar (layout only)"
+        "reason": "homepage hero spacing at short phone heights; toast above the consent bar (layout only)"
       }
     },
     "components/HeroForm.tsx": {
-      "sha256": "a58472728595c9aca086e4d1a833040cec67278fbe1e61f040eb5af5aaf638f7",
+      "sha256": "deeb444b6f372cd0d7c9eb58f7619791aeb6e61da6442dd9e8cda102e2055816",
       "significant_revision": "2026-07-18",
       "reason": "f30bc38 2026-07-18: social-proof copy removed",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
-        "reason": "registration-only lookup form, SEO handoff auto-submit flag and footer wiring"
+        "reason": "homepage hero spacing at short phone heights; toast above the consent bar (layout only)"
       }
     },
     "components/Icons.tsx": {
