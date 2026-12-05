@@ -1,0 +1,530 @@
+"""
+Tests for mot_history.py and the additive v2 contract fields (SITE_SPEC_20261205
+WP4, ruling R11): MotHistory, CostRange and the three ComponentRiskItem
+evidence fields. Unit tests are pure; the route tests drive POST/GET with
+DVSA and the database mocked (no live API, no real database).
+"""
+import json
+import logging
+import os
+import sys
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock, patch
+
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
+from fastapi.testclient import TestClient  # noqa: E402
+from pydantic import ValidationError  # noqa: E402
+
+import mot_history  # noqa: E402
+import repair_costs  # noqa: E402
+from dvsa_client import MOTTest, VehicleHistory  # noqa: E402
+from main import app  # noqa: E402
+from report_contract import (  # noqa: E402
+    ComponentRiskItem,
+    CostRange,
+    MotHistory,
+    ReportComponents,
+    ReportResponse,
+)
+
+client = TestClient(app)
+VRM = "AB12CDE"
+PRE_WP4_PAYLOADS = Path(__file__).parent / "data" / "report_payloads_2_0_pre_wp4.json"
+
+
+def _test(date, value=None, unit="mi", result="PASSED", defects=None, expiry=None,
+          number="SECRETTESTNO1", result_type=None):
+    t = MOTTest(
+        test_date=datetime.strptime(date, "%Y-%m-%d") if date else None,
+        test_result=result,
+        expiry_date=datetime.strptime(expiry, "%Y-%m-%d") if expiry else None,
+        odometer_value=value,
+        odometer_unit=unit,
+        test_number=number,
+        defects=defects if defects is not None else [],
+    )
+    if result_type is not None:
+        t.odometer_result_type = result_type  # not a dataclass field today; see getattr in mot_history
+    return t
+
+
+def _history(tests, make="FORD", model="FIESTA"):
+    return VehicleHistory(
+        registration=VRM, make=make, model=model, fuel_type="PETROL", colour="BLUE",
+        registration_date=datetime(2018, 1, 1), manufacture_date=datetime(2018, 1, 1),
+        engine_size=1200, mot_tests=tests,
+    )
+
+
+def _d(text, type_="ADVISORY", dangerous=False):
+    return {"text": text, "type": type_, "dangerous": dangerous}
+
+
+# ---------------------------------------------------------------------------
+# Defect text -> component mapper
+# ---------------------------------------------------------------------------
+
+class TestMapper(unittest.TestCase):
+
+    def test_clear_mappings(self):
+        cases = {
+            "Nearside Front Brake pad(s) wearing thin (1.1.13 (a) (ii))": "brakes",
+            "Parking brake lever has excessive travel": "brakes",
+            "Offside Front Tyre worn close to the legal limit (5.2.3 (e))": "tyres",
+            "Nearside Front Suspension arm pin or bush worn": "suspension",
+            "Shock absorber has a slight leak": "suspension",
+            "Steering rack gaiter damaged": "steering",
+            "Windscreen has damage, not in zone A": "visibility",
+            "Wiper blade damaged": "visibility",
+            "Headlamp aim too high": "lamps",
+            "Number plate lamp inoperative": "lamps",
+            "Exhaust has a minor leak": "body",
+            "Excessive corrosion in a prescribed area": "body",
+        }
+        for text, expected in cases.items():
+            self.assertEqual(mot_history.map_defect_to_component(text), expected, text)
+
+    def test_brake_lamp_is_a_lamp_not_a_brake(self):
+        self.assertEqual(mot_history.map_defect_to_component("Brake lamp not working"), "lamps")
+        self.assertEqual(mot_history.map_defect_to_component("Stop light inoperative"), "lamps")
+
+    def test_warning_lamps_are_classified_by_the_other_words(self):
+        self.assertEqual(mot_history.map_defect_to_component("ABS warning lamp on"), "brakes")
+        self.assertIsNone(mot_history.map_defect_to_component("SRS warning lamp inoperative"))
+
+    def test_weak_terms_only_without_a_strong_hit(self):
+        self.assertEqual(
+            mot_history.map_defect_to_component("Track rod end ball joint has excessive play"), "steering"
+        )
+        self.assertEqual(
+            mot_history.map_defect_to_component("Lower arm ball joint worn"), "suspension"
+        )
+        # Brake pipe corrosion: strong brakes beats weak corrosion.
+        self.assertEqual(mot_history.map_defect_to_component("Brake pipe corroded"), "brakes")
+
+    def test_ambiguous_or_unknown_is_unmapped(self):
+        self.assertIsNone(mot_history.map_defect_to_component("Oil leak, not excessive"))
+        self.assertIsNone(mot_history.map_defect_to_component("Tyre near the brake pipe"))
+        for empty in (None, "", "   ", 42):
+            self.assertIsNone(mot_history.map_defect_to_component(empty))
+
+
+# ---------------------------------------------------------------------------
+# Mileage analytics
+# ---------------------------------------------------------------------------
+
+class TestMileage(unittest.TestCase):
+
+    def _analyse(self, tests):
+        return mot_history.analyse_mileage(mot_history._dated_tests_newest_first(_history(tests)))
+
+    def test_miles_only_two_year_span(self):
+        latest, unit, avg, anomaly = self._analyse([
+            _test("2026-03-01", 40000), _test("2025-03-01", 30000), _test("2024-03-01", 20000),
+        ])
+        self.assertEqual((latest, unit, anomaly), (40000, "mi", False))
+        self.assertEqual(avg, 10007)  # 20,000 mi over 730 d / 365.25 = 1.9986 yr
+
+    def test_span_under_one_year_gives_no_average(self):
+        latest, _unit, avg, anomaly = self._analyse([_test("2026-03-01", 40000), _test("2025-06-01", 30000)])
+        self.assertEqual(latest, 40000)
+        self.assertIsNone(avg)
+        self.assertFalse(anomaly)
+
+    def test_km_miles_mix_is_converted_before_comparing(self):
+        # 80,000 km = 49,710 mi: a later 50,500 mi reading is NOT a decrease.
+        latest, unit, avg, anomaly = self._analyse([
+            _test("2026-03-01", 50500, "mi"), _test("2024-03-01", 80000, "km"),
+        ])
+        self.assertEqual((latest, unit), (50500, "mi"))  # verbatim, not converted
+        self.assertFalse(anomaly)
+        self.assertEqual(avg, round((50500 - 80000 * 0.621371) / (730 / 365.25)))
+
+    def test_latest_reading_is_verbatim_in_its_own_unit(self):
+        latest, unit, _avg, _an = self._analyse([_test("2026-03-01", 90000, "km")])
+        self.assertEqual((latest, unit), (90000, "km"))
+
+    def test_decrease_beyond_tolerance_is_an_anomaly_and_blocks_average(self):
+        latest, _u, avg, anomaly = self._analyse([
+            _test("2026-03-01", 30000), _test("2025-03-01", 40000), _test("2024-03-01", 20000),
+        ])
+        self.assertEqual(latest, 30000)
+        self.assertTrue(anomaly)
+        self.assertIsNone(avg)
+
+    def test_decrease_within_tolerance_is_not_an_anomaly(self):
+        _l, _u, _a, anomaly = self._analyse([_test("2026-03-01", 40000 - 50), _test("2025-03-01", 40000)])
+        self.assertFalse(anomaly)
+        _l, _u, _a, anomaly = self._analyse([_test("2026-03-01", 40000 - 51), _test("2025-03-01", 40000)])
+        self.assertTrue(anomaly)
+
+    def test_unreadable_and_unitless_readings_are_ignored(self):
+        latest, unit, avg, anomaly = self._analyse([
+            _test("2026-03-01", None, "mi", result="FAILED"),        # no value (NO_ODOMETER/UNREADABLE)
+            _test("2025-09-01", 99999, None),                         # unit absent
+            _test("2025-03-01", 0, "mi"),                             # zero placeholder
+            _test("2024-03-01", 30000, "mi"),
+        ])
+        self.assertEqual((latest, unit), (30000, "mi"))
+        self.assertIsNone(avg)
+        self.assertFalse(anomaly)
+
+    def test_declared_non_read_result_type_is_ignored(self):
+        _l, _u, _a, anomaly = self._analyse([
+            _test("2026-03-01", 100, "mi", result_type="UNREADABLE"),
+            _test("2025-03-01", 40000, "mi", result_type="READ"),
+        ])
+        self.assertFalse(anomaly)
+
+    def test_same_day_retest_does_not_flag_or_distort(self):
+        # Failed then retested same day, same reading; list is newest-first.
+        latest, _u, avg, anomaly = self._analyse([
+            _test("2026-03-01", 40000), _test("2026-03-01", 40000, result="FAILED"),
+            _test("2025-03-01", 30000),
+        ])
+        self.assertEqual(latest, 40000)
+        self.assertFalse(anomaly)
+        self.assertEqual(avg, round(10000 / (365 / 365.25)))
+
+    def test_no_readings_is_all_none(self):
+        self.assertEqual(self._analyse([_test("2026-03-01", None)]), (None, None, None, False))
+        self.assertEqual(self._analyse([]), (None, None, None, False))
+
+
+# ---------------------------------------------------------------------------
+# build_mot_history
+# ---------------------------------------------------------------------------
+
+class TestBuildMotHistory(unittest.TestCase):
+
+    def test_empty_history_is_available_with_zero_tests(self):
+        h = mot_history.build_mot_history(_history([]))
+        self.assertEqual(h.model_dump(), {
+            "available": True, "total_tests": 0, "passed": 0, "failed": 0,
+            "latest_odometer": None, "latest_odometer_unit": None,
+            "avg_annual_miles": None, "mileage_anomaly": False, "tests": [],
+        })
+
+    def test_counts_order_shape_and_no_identifiers(self):
+        tests = [
+            _test("2025-03-01", 30000, "mi", "PASSED", [_d("Brake pad(s) wearing thin"), _d("Light", "minor")],
+                  expiry="2026-02-28"),
+            _test("2024-03-01", 20000, "mi", "FAILED", [_d("Tyre worn", "major", True)]),
+            _test("2026-03-01", 41000, "mi", "passed"),   # out of order input, lower-case result
+            _test(None, 1, "mi"),                          # undated: excluded
+        ]
+        h = mot_history.build_mot_history(_history(tests))
+        self.assertEqual((h.total_tests, h.passed, h.failed), (3, 2, 1))
+        self.assertEqual([t.completed_date for t in h.tests], ["2026-03-01", "2025-03-01", "2024-03-01"])
+        self.assertEqual(h.tests[0].result, "PASSED")
+        self.assertEqual(h.tests[1].expiry_date, "2026-02-28")
+        self.assertEqual([d.type for d in h.tests[1].defects], ["ADVISORY", "MINOR"])
+        self.assertTrue(h.tests[2].defects[0].dangerous)
+        self.assertEqual(h.latest_odometer, 41000)
+        dumped = json.dumps(h.model_dump(mode="json"))
+        self.assertNotIn("SECRETTESTNO1", dumped)
+        self.assertNotIn(VRM, dumped)
+
+    def test_cap_defect_length_and_junk_defects(self):
+        tests = [_test("2026-03-01", 1000, defects=[
+            _d("x" * 500), {"type": "ADVISORY"}, {"text": "no type"}, "junk", None, _d("  "),
+        ])]
+        h = mot_history.build_mot_history(_history(tests))
+        self.assertEqual(len(h.tests[0].defects), 1)
+        self.assertEqual(len(h.tests[0].defects[0].text), 300)
+
+    def test_list_capped_at_40_but_counts_cover_all(self):
+        base = datetime(2000, 1, 1)
+        tests = [
+            MOTTest(test_date=base + timedelta(days=400 * i), test_result="PASSED", expiry_date=None,
+                    odometer_value=1000 + i, odometer_unit="mi", test_number="T", defects=[])
+            for i in range(45)
+        ]
+        h = mot_history.build_mot_history(_history(tests))
+        self.assertEqual(h.total_tests, 45)
+        self.assertEqual(len(h.tests), 40)
+        self.assertGreater(h.tests[0].completed_date, h.tests[-1].completed_date)
+
+    def test_none_history(self):
+        h = mot_history.build_mot_history(None)
+        self.assertTrue(h.available)
+        self.assertEqual(h.total_tests, 0)
+
+
+# ---------------------------------------------------------------------------
+# Component evidence
+# ---------------------------------------------------------------------------
+
+def _components():
+    from report_service import _COMPONENT_FIELDS
+    return ReportComponents(available=True, items=[
+        ComponentRiskItem(key=k, label=l, risk=0.1) for k, l, _f in _COMPONENT_FIELDS
+    ])
+
+
+class TestComponentEvidence(unittest.TestCase):
+
+    def test_typical_cost_matches_repair_costs_table_exactly(self):
+        table = repair_costs.REPAIR_COSTS
+        expect = {
+            "brakes": "Brakes", "suspension": "Suspension", "tyres": "Tyres", "steering": "Steering",
+            "visibility": "Visibility", "lamps": "Lamps_Reflectors_And_Electrical_Equipment",
+            "body": "Body_Chassis_Structure",
+        }
+        for key, table_key in expect.items():
+            self.assertEqual(
+                mot_history.typical_cost_range(key),
+                CostRange(min=table[table_key]["min"], max=table[table_key]["max"]),
+            )
+        self.assertIsNone(mot_history.typical_cost_range("nope"))
+
+    def test_enrichment_with_history(self):
+        hist = _history([
+            _test("2026-03-01", 40000, defects=[
+                _d("Nearside Front Brake pad(s) wearing thin"),
+                _d("Brake disc worn", "ADVISORY"),
+                _d("Oil leak"),
+                _d("Rear tyre worn", "MINOR"),
+            ]),
+            _test("2025-03-01", 30000, "mi", "FAILED", [
+                _d("Nearside Front Brake pad(s) wearing thin"),
+                _d("Steering rack gaiter split", "MAJOR"),
+                _d("Wiper blade damaged", "PRS"),
+                _d("Suspension arm bush worn", "MINOR"),
+            ]),
+        ])
+        out = mot_history.enrich_components(_components(), hist, with_history=True)
+        by_key = {i.key: i for i in out.items}
+        brakes = by_key["brakes"]
+        # Recurring across the last two tests first.
+        self.assertEqual(brakes.recent_advisories,
+                         ["Nearside Front Brake pad(s) wearing thin", "Brake disc worn"])
+        self.assertFalse(brakes.failed_before)
+        self.assertTrue(by_key["steering"].failed_before)
+        self.assertTrue(by_key["visibility"].failed_before)      # PRS counts as a failure
+        self.assertFalse(by_key["suspension"].failed_before)     # MINOR does not
+        self.assertEqual(by_key["tyres"].recent_advisories, [])  # MINOR is not an advisory
+        self.assertEqual(by_key["body"].recent_advisories, [])
+        self.assertEqual(brakes.typical_cost_gbp, mot_history.typical_cost_range("brakes"))
+        self.assertEqual([i.risk for i in out.items], [0.1] * 7)  # ordering inputs untouched
+
+    def test_advisories_capped_at_5_and_200_chars(self):
+        advisories = [_d("Brake pad worn %d %s" % (i, "y" * 300)) for i in range(8)]
+        out = mot_history.enrich_components(
+            _components(), _history([_test("2026-03-01", 1000, defects=advisories)]), with_history=True)
+        brakes = next(i for i in out.items if i.key == "brakes")
+        self.assertEqual(len(brakes.recent_advisories), 5)
+        self.assertTrue(all(len(a) <= 200 for a in brakes.recent_advisories))
+
+    def test_without_history_costs_only_and_zero_tests_are_unknown(self):
+        for hist, flag in ((None, False), (_history([]), True)):
+            out = mot_history.enrich_components(_components(), hist, with_history=flag)
+            for item in out.items:
+                self.assertIsNotNone(item.typical_cost_gbp)
+                self.assertIsNone(item.recent_advisories)
+                self.assertIsNone(item.failed_before)
+
+    def test_unavailable_components_pass_through(self):
+        comps = ReportComponents(available=False)
+        self.assertIs(mot_history.enrich_components(comps, _history([]), True), comps)
+
+
+# ---------------------------------------------------------------------------
+# Contract: validation, round trip, old-payload replay
+# ---------------------------------------------------------------------------
+
+class TestContract(unittest.TestCase):
+
+    def test_old_persisted_2_0_payloads_still_replay(self):
+        payloads = json.loads(PRE_WP4_PAYLOADS.read_text())
+        self.assertEqual(set(payloads), {"comparison", "vehicle_prediction"})
+        for name, payload in payloads.items():
+            self.assertNotIn("mot_history", payload)
+            self.assertNotIn("typical_cost_gbp", payload["components"]["items"][0])
+            report = ReportResponse.model_validate(payload)
+            self.assertEqual(report.contract_version, "2.0")
+            self.assertIsNone(report.mot_history)
+            self.assertTrue(all(i.typical_cost_gbp is None and i.recent_advisories is None
+                                and i.failed_before is None for i in report.components.items))
+
+    def test_round_trip_with_new_fields(self):
+        payload = json.loads(PRE_WP4_PAYLOADS.read_text())["comparison"]
+        hist = _history([_test("2026-03-01", 40000, defects=[_d("Brake pad worn")]),
+                         _test("2024-03-01", 20000)])
+        payload["mot_history"] = mot_history.build_mot_history(hist).model_dump(mode="json")
+        payload["components"] = mot_history.enrich_components(
+            ReportResponse.model_validate(payload).components, hist, True).model_dump(mode="json")
+        report = ReportResponse.model_validate(payload)
+        again = ReportResponse.model_validate(json.loads(json.dumps(report.model_dump(mode="json"))))
+        self.assertEqual(report.model_dump(mode="json"), again.model_dump(mode="json"))
+        self.assertEqual(report.contract_version, "2.0")
+
+    def test_extra_keys_forbidden_on_new_models(self):
+        with self.assertRaises(ValidationError):
+            CostRange(min=1, max=2, extra=1)
+        with self.assertRaises(ValidationError):
+            MotHistory(available=True, total_tests=0, passed=0, failed=0, surprise=1)
+        with self.assertRaises(ValidationError):
+            ComponentRiskItem(key="brakes", label="Brakes", risk=0.1, surprise=1)
+
+    def test_validators(self):
+        with self.assertRaises(ValidationError):
+            CostRange(min=10, max=5)
+        with self.assertRaises(ValidationError):
+            CostRange(min=-1, max=5)
+        with self.assertRaises(ValidationError):
+            MotHistory(available=True, total_tests=1, passed=1, failed=1)
+        with self.assertRaises(ValidationError):
+            MotHistory(available=True, total_tests=1, passed=0, failed=0, latest_odometer=5)
+        with self.assertRaises(ValidationError):
+            MotHistory(available=False, total_tests=1, passed=0, failed=0)
+        with self.assertRaises(ValidationError):
+            ComponentRiskItem(key="b", label="B", risk=0.1, recent_advisories=["a"] * 6)
+        with self.assertRaises(ValidationError):
+            ComponentRiskItem(key="b", label="B", risk=0.1, recent_advisories=["a" * 201])
+        with self.assertRaises(ValidationError):
+            MotHistory(available=True, total_tests=50, passed=0, failed=0, latest_odometer_unit="mi",
+                       latest_odometer=1,
+                       tests=[dict(completed_date="2026-01-01", result="PASSED")] * 41)
+
+
+# ---------------------------------------------------------------------------
+# Routes: population on both result kinds, demo/None, persistence, privacy
+# ---------------------------------------------------------------------------
+
+V55_PREDICTION = {
+    "failure_risk": 0.31, "raw_probability": 0.29, "confidence_level": "Medium",
+    "risk_components": {"brakes": 0.18, "suspension": 0.07, "tyres": 0.09, "steering": 0.02,
+                        "visibility": 0.03, "lamps": 0.05, "body": 0.02},
+}
+
+
+def _route_history():
+    return _history([
+        _test("2025-03-01", 41000, defects=[_d("Nearside Front Brake pad(s) wearing thin")], expiry="2026-02-28"),
+        _test("2024-03-01", 36000, result="FAILED", defects=[_d("Steering rack gaiter split", "MAJOR")]),
+    ])
+
+
+def _fake_client(history):
+    fake = MagicMock()
+    fake.is_configured = True
+    fake.fetch_vehicle_history = AsyncMock(return_value=history)
+    return fake
+
+
+class RouteCase(unittest.TestCase):
+    def setUp(self):
+        app.state.limiter.reset()
+        self.save = AsyncMock(return_value="row-id")
+        patchers = [
+            patch.dict(os.environ, {"PREDICTIONS_ENABLED": "true"}),
+            patch("report_routes.get_dvsa_client", return_value=_fake_client(_route_history())),
+            patch("prediction_service.model_v55.is_model_loaded", return_value=True),
+            patch("prediction_service.model_v55.engineer_features_with_stats", return_value={"f": 1}),
+            patch("prediction_service.model_v55.predict_risk", return_value=dict(V55_PREDICTION)),
+            patch("report_routes.db.save_report", new=self.save),
+        ]
+        self.mocks = [p.start() for p in patchers]
+        for p in patchers:
+            self.addCleanup(p.stop)
+
+    def _post(self):
+        return client.post("/api/v2/reports", json={"registration": VRM})
+
+    def _assert_populated(self, body):
+        mh = body["mot_history"]
+        self.assertTrue(mh["available"])
+        self.assertEqual((mh["total_tests"], mh["passed"], mh["failed"]), (2, 1, 1))
+        self.assertEqual(mh["tests"][0]["completed_date"], "2025-03-01")
+        self.assertEqual(mh["tests"][0]["expiry_date"], "2026-02-28")
+        self.assertEqual(mh["latest_odometer"], 41000)
+        items = {i["key"]: i for i in body["components"]["items"]}
+        self.assertEqual(items["brakes"]["recent_advisories"], ["Nearside Front Brake pad(s) wearing thin"])
+        self.assertTrue(items["steering"]["failed_before"])
+        self.assertEqual(items["brakes"]["typical_cost_gbp"],
+                         {"min": repair_costs.REPAIR_COSTS["Brakes"]["min"],
+                          "max": repair_costs.REPAIR_COSTS["Brakes"]["max"]})
+
+    def test_vehicle_prediction_path(self):
+        body = self._post().json()
+        self.assertEqual(body["result_kind"], "vehicle_prediction")
+        self._assert_populated(body)
+        record = self.save.call_args[0][0]
+        self.assertEqual(body, record["report_payload"])  # persisted byte-identically
+
+    def test_comparison_path(self):
+        from report_contract import (ConfidenceLevel, MatchScope, MileageSource, PredictionSource,
+                                     ReportEvidence, ReportMileage, ReportMot, ReportRisk, ReportVehicle)
+        import report_service
+        assessment = report_service.Assessment(
+            vehicle=ReportVehicle(make="FORD", model="FIESTA", year=2018),
+            mot=ReportMot(), mileage=ReportMileage(effective_value=41000, source=MileageSource.OBSERVED_MOT),
+            evidence=ReportEvidence(match_scope=MatchScope.EXACT_BAND, age_band="6-10", mileage_band="30k-60k",
+                                    total_tests=500, total_failures=100),
+            risk=ReportRisk(failure_risk=0.2, confidence=ConfidenceLevel.HIGH),
+            components=_components(), repair_estimate=None,
+            prediction_source=PredictionSource.SQLITE, note=None)
+        with patch("prediction_service.model_v55.is_model_loaded", return_value=False), \
+             patch("report_routes.report_service.build_assessment", new=AsyncMock(return_value=assessment)):
+            body = self._post().json()
+        self.assertEqual(body["result_kind"], "comparison")
+        self._assert_populated(body)
+
+    def test_get_replays_persisted_payload_with_mot_history(self):
+        payload = self._post().json()
+        row = {"report_payload": payload, "expires_at": datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=1),
+               "pseudonymised_at": None}
+        with patch("report_routes.db.get_report_by_token", new=AsyncMock(return_value=row)):
+            got = client.get("/api/v2/reports/" + payload["report_token"])
+        self.assertEqual(got.status_code, 200)
+        self.assertEqual(got.json(), payload)
+
+    def test_zero_tests_is_available_with_empty_list(self):
+        with patch("report_routes.get_dvsa_client", return_value=_fake_client(_history([]))):
+            body = self._post().json()
+        mh = body["mot_history"]
+        self.assertTrue(mh["available"])
+        self.assertEqual((mh["total_tests"], mh["tests"]), (0, []))
+        for item in body["components"].get("items") or []:
+            self.assertIsNone(item["recent_advisories"])
+            self.assertIsNone(item["failed_before"])
+
+    def test_demo_data_has_no_mot_history_or_evidence(self):
+        with patch("report_routes.get_dvsa_client", return_value=MagicMock(is_configured=False)):
+            body = self._post().json()
+        self.assertEqual(body["vehicle_data_source"], "demo")
+        self.assertIsNone(body["mot_history"])
+        for item in body["components"].get("items") or []:
+            self.assertIsNone(item["recent_advisories"])
+            self.assertIsNone(item["failed_before"])
+
+    def test_privacy_no_new_identifiers_and_no_plate_in_logs(self):
+        history = _route_history()
+        history.mot_tests[0].test_number = "SECRETTESTNO1"
+        with patch("report_routes.get_dvsa_client", return_value=_fake_client(history)), \
+             self.assertLogs(level=logging.DEBUG) as logs:
+            logging.getLogger("probe").debug("probe")
+            body = self._post().json()
+        blob = json.dumps({k: v for k, v in body.items() if k != "registration"})
+        mh_blob = json.dumps(body["mot_history"]) + json.dumps(body["components"])
+        self.assertNotIn("SECRETTESTNO1", blob)
+        self.assertNotIn(VRM, mh_blob)
+        self.assertNotIn(VRM, json.dumps(body["mot_history"]))
+        self.assertEqual(set(body["mot_history"]),
+                         {"available", "total_tests", "passed", "failed", "latest_odometer",
+                          "latest_odometer_unit", "avg_annual_miles", "mileage_anomaly", "tests"})
+        self.assertEqual(set(body["mot_history"]["tests"][0]),
+                         {"completed_date", "result", "odometer_value", "odometer_unit",
+                          "odometer_result_type", "expiry_date", "defects"})
+        for line in logs.output:
+            self.assertNotIn(VRM, line)
+            self.assertNotIn("SECRETTESTNO1", line)
+
+
+if __name__ == "__main__":
+    unittest.main()

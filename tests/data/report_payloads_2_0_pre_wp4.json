@@ -1,0 +1,140 @@
+{
+  "comparison": {
+    "components": {
+      "available": true,
+      "items": [
+        {
+          "key": "brakes",
+          "label": "Brakes",
+          "risk": 0.1
+        },
+        {
+          "key": "tyres",
+          "label": "Tyres",
+          "risk": 0.05
+        }
+      ]
+    },
+    "contract_version": "2.0",
+    "created_at": "2026-10-01T10:00:00+00:00",
+    "evidence": {
+      "age_band": "6-10",
+      "match_scope": "exact_band",
+      "mileage_band": "30k-60k",
+      "total_failures": 100,
+      "total_tests": 500
+    },
+    "expires_at": "2026-12-30T10:00:00+00:00",
+    "mileage": {
+      "anomaly": false,
+      "effective_value": 45000,
+      "observed_at": "2026-01-02",
+      "original_unit": "mi",
+      "original_value": 45000,
+      "source": "observed_mot",
+      "unit_converted": false
+    },
+    "mot": {
+      "expiry_date": "2027-01-01",
+      "last_result": "PASSED",
+      "last_test_date": "2026-01-02"
+    },
+    "note": null,
+    "persistence": {
+      "saved": true,
+      "share_available": true
+    },
+    "prediction_source": "postgres",
+    "registration": "AB12CDE",
+    "repair_estimate": {
+      "expected": 250,
+      "range_high": 500,
+      "range_low": 100
+    },
+    "report_id": "11111111-1111-1111-1111-111111111111",
+    "report_token": "oldtoken0000000000001",
+    "result_kind": "comparison",
+    "risk": {
+      "confidence": "High",
+      "failure_risk": 0.2
+    },
+    "share_url": "https://www.autosafe.one/app/report/oldtoken0000000000001",
+    "vehicle": {
+      "colour": "BLUE",
+      "fuel_type": "PETROL",
+      "make": "FORD",
+      "model": "FIESTA",
+      "year": 2018
+    },
+    "vehicle_data_source": "dvsa"
+  },
+  "vehicle_prediction": {
+    "components": {
+      "available": true,
+      "items": [
+        {
+          "key": "brakes",
+          "label": "Brakes",
+          "risk": 0.1
+        },
+        {
+          "key": "tyres",
+          "label": "Tyres",
+          "risk": 0.05
+        }
+      ]
+    },
+    "contract_version": "2.0",
+    "created_at": "2026-10-01T10:00:00+00:00",
+    "evidence": {
+      "age_band": null,
+      "match_scope": "model_prediction",
+      "mileage_band": null,
+      "total_failures": null,
+      "total_tests": null
+    },
+    "expires_at": "2026-12-30T10:00:00+00:00",
+    "mileage": {
+      "anomaly": false,
+      "effective_value": 45000,
+      "observed_at": "2026-01-02",
+      "original_unit": "mi",
+      "original_value": 45000,
+      "source": "observed_mot",
+      "unit_converted": false
+    },
+    "mot": {
+      "expiry_date": "2027-01-01",
+      "last_result": "PASSED",
+      "last_test_date": "2026-01-02"
+    },
+    "note": null,
+    "persistence": {
+      "saved": true,
+      "share_available": true
+    },
+    "prediction_source": "model_v55",
+    "registration": "AB12CDE",
+    "repair_estimate": {
+      "expected": 250,
+      "range_high": 500,
+      "range_low": 100
+    },
+    "report_id": "11111111-1111-1111-1111-111111111111",
+    "report_token": "oldtoken0000000000001",
+    "result_kind": "vehicle_prediction",
+    "risk": {
+      "confidence": "High",
+      "failure_risk": 0.2
+    },
+    "share_url": "https://www.autosafe.one/app/report/oldtoken0000000000001",
+    "vehicle": {
+      "colour": "BLUE",
+      "fuel_type": "PETROL",
+      "make": "FORD",
+      "model": "FIESTA",
+      "year": 2018
+    },
+    "vehicle_data_source": "dvsa"
+  }
+}

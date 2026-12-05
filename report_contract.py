@@ -28,9 +28,9 @@ This is a pure data module: pydantic and the standard library only. No
 I/O, no web-framework imports, no database imports.
 """
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 REPORT_CONTRACT_VERSION = "2.0"
 REPORT_TTL_DAYS = 90
@@ -381,14 +381,48 @@ class ReportRisk(BaseModel):
     confidence: ConfidenceLevel
 
 
+class CostRange(BaseModel):
+    """An indicative GBP price range (whole pounds)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    min: int = Field(ge=0)
+    max: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def validate_order(self):
+        if self.max < self.min:
+            raise ValueError("cost range max must be >= min")
+        return self
+
+
 class ComponentRiskItem(BaseModel):
-    """A single component-level risk entry."""
+    """A single component-level risk entry.
+
+    The three evidence fields below are additive (SITE_SPEC_20261205 R11):
+    Optional with a None default so already-persisted 2.0 payloads that
+    predate them replay unchanged. ``risk`` remains the ordering key; the UI
+    does not print it as a percentage (R4).
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     key: str
     label: str
     risk: float = Field(ge=0, le=1)
+    # Indicative UK garage price range from repair_costs.REPAIR_COSTS
+    # (min/max for this component). Never age-adjusted, never a quote.
+    typical_cost_gbp: Optional[CostRange] = None
+    # Advisory texts from the most recent MOT test (recurring ones first)
+    # that a conservative keyword mapper assigns to this component. None =
+    # not evaluated (no real recorded MOT history); [] = evaluated, none found.
+    recent_advisories: Optional[
+        Annotated[List[Annotated[str, StringConstraints(max_length=200)]], Field(max_length=5)]
+    ] = None
+    # True when a failure-type defect (MAJOR/DANGEROUS/FAIL/PRS) mapped to
+    # this component appears in any recorded test. None = not evaluated.
+    # False means "no mapped failure recorded", not "never failed".
+    failed_before: Optional[bool] = None
 
 
 class ReportComponents(BaseModel):
@@ -421,6 +455,72 @@ class ReportRepairEstimate(BaseModel):
     def validate_range(self):
         if not self.range_low <= self.expected <= self.range_high:
             raise ValueError("repair estimate must satisfy low <= expected <= high")
+        return self
+
+
+MOT_HISTORY_MAX_TESTS = 40
+MOT_DEFECT_TEXT_MAX = 300
+_ISO_DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"
+
+
+class MotDefect(BaseModel):
+    """One defect line (advisory/minor/major/...) from a recorded MOT test."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # DVSA defect type, upper-cased (ADVISORY, MINOR, MAJOR, DANGEROUS, FAIL,
+    # PRS, USER ENTERED, ...). Not an enum: DVSA may add values.
+    type: str
+    text: str = Field(max_length=MOT_DEFECT_TEXT_MAX)
+    dangerous: bool
+
+
+class MotTestRecord(BaseModel):
+    """One recorded MOT test. Deliberately carries no DVSA test number or
+    any other identifier."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    completed_date: str = Field(pattern=_ISO_DATE_PATTERN)
+    result: str  # DVSA testResult, upper-cased (PASSED / FAILED / ...)
+    odometer_value: Optional[int] = Field(default=None, ge=0)
+    odometer_unit: Optional[str] = None
+    odometer_result_type: Optional[str] = None  # DVSA READ / UNREADABLE / NO_ODOMETER
+    expiry_date: Optional[str] = Field(default=None, pattern=_ISO_DATE_PATTERN)
+    defects: List[MotDefect] = Field(default_factory=list)
+
+
+class MotHistory(BaseModel):
+    """Recorded MOT history for this vehicle (real DVSA data only).
+
+    ``available`` is True whenever DVSA history was retrieved (including a
+    vehicle with zero recorded tests); the whole object is None for demo
+    data or when vehicle data was not retrieved. Mileage analytics use READ
+    odometer readings only, converted to miles.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    available: bool
+    total_tests: int = Field(ge=0)
+    passed: int = Field(ge=0)
+    failed: int = Field(ge=0)
+    latest_odometer: Optional[int] = Field(default=None, ge=0)
+    latest_odometer_unit: Optional[Literal["mi", "km"]] = None
+    avg_annual_miles: Optional[int] = Field(default=None, ge=0)
+    mileage_anomaly: bool = False
+    tests: List[MotTestRecord] = Field(default_factory=list, max_length=MOT_HISTORY_MAX_TESTS)
+
+    @model_validator(mode="after")
+    def validate_history(self):
+        if self.passed + self.failed > self.total_tests:
+            raise ValueError("passed + failed cannot exceed total tests")
+        if len(self.tests) > self.total_tests:
+            raise ValueError("listed tests cannot exceed total tests")
+        if (self.latest_odometer is None) != (self.latest_odometer_unit is None):
+            raise ValueError("latest odometer value and unit must be given together")
+        if not self.available and (self.total_tests or self.tests):
+            raise ValueError("unavailable MOT history cannot carry tests")
         return self
 
 
@@ -457,6 +557,9 @@ class ReportResponse(BaseModel):
     prediction_source: PredictionSource
     vehicle_data_source: VehicleDataSource
     note: Optional[str] = None
+    # Additive (R11): recorded MOT history; None for demo/unavailable vehicle
+    # data and for payloads persisted before this field existed.
+    mot_history: Optional[MotHistory] = None
 
     @model_validator(mode="after")
     def validate_report_consistency(self):

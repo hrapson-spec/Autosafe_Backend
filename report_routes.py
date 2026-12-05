@@ -59,6 +59,7 @@ from slowapi.errors import RateLimitExceeded
 from starlette.requests import Request
 
 import database as db
+import mot_history
 import prediction_service
 import report_service
 from dvsa_client import (
@@ -688,6 +689,16 @@ async def _create_report_core(request: Request, body: ReportCreateRequest, sqlit
             now=None,
         )
 
+    # Recorded MOT history + per-component evidence: real DVSA data only
+    # (a synthetic demo history is never presented as the vehicle's record).
+    # Built from the same `history` object for both result kinds; carries no
+    # registration or test number.
+    is_real_history = vehicle_data_source == VehicleDataSource.DVSA
+    mot_history_payload = mot_history.build_mot_history(history) if is_real_history else None
+    components_payload = mot_history.enrich_components(
+        assessment.components, history, with_history=is_real_history
+    )
+
     now_dt = datetime.now(timezone.utc)
     token = secrets.token_urlsafe(16)
     report_uuid = uuid_module.uuid4()
@@ -706,12 +717,13 @@ async def _create_report_core(request: Request, body: ReportCreateRequest, sqlit
         mileage=assessment.mileage,
         evidence=assessment.evidence,
         risk=assessment.risk,
-        components=assessment.components,
+        components=components_payload,
         repair_estimate=assessment.repair_estimate,
         persistence=ReportPersistence(saved=True, share_available=True),
         prediction_source=assessment.prediction_source,
         vehicle_data_source=vehicle_data_source,
         note=assessment.note,
+        mot_history=mot_history_payload,
     )
     payload_dict = response.model_dump(mode='json')
 
