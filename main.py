@@ -224,6 +224,12 @@ async def redirect_non_www(request, call_next):
     return await call_next(request)
 
 
+# The synthetic example report (/app/example) is a demonstration, never a
+# real vehicle result: keep it out of search indexes with a header that does
+# not depend on client-side rendering of the robots meta tag.
+_EXAMPLE_REPORT_PATH_RE = re.compile(r"^/+app/example(?:/|$)", re.IGNORECASE)
+
+
 # Security Headers Middleware
 def apply_security_headers(response, path: str):
     """Set the common security headers on `response`; bearer report routes
@@ -242,6 +248,8 @@ def apply_security_headers(response, path: str):
     # consent-gated Google Ads endpoints. Remote font/CDN hosts are excluded.
     response.headers["Content-Security-Policy"] = "default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' https://umami-production-cb51.up.railway.app https://www.googletagmanager.com https://www.google-analytics.com https://googleads.g.doubleclick.net https://www.googleadservices.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://www.googletagmanager.com https://www.google-analytics.com https://www.google.com https://googleads.g.doubleclick.net https://www.google.co.uk https://www.googleadservices.com; connect-src 'self' https://umami-production-cb51.up.railway.app https://www.google-analytics.com https://region1.google-analytics.com https://www.google.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.co.uk; frame-src https://www.googletagmanager.com https://www.googleadservices.com"
     apply_bearer_report_headers(path, response)
+    if _EXAMPLE_REPORT_PATH_RE.match(path or ""):
+        response.headers["X-Robots-Tag"] = "noindex"
     if is_outcome_path(path):
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
         response.headers["Cache-Control"] = "no-store"

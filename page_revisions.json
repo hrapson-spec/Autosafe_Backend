@@ -14,7 +14,7 @@
     "App.tsx": {
       "sha256": "86ccb2ca4c43c6a5342cf30b834d413357b5e0764c51c42af5b7644c3019bf64",
       "significant_revision": "2026-10-02",
-      "reason": "Restore the original homepage subtitle and Free & instant badge at the owner’s instruction",
+      "reason": "Restore the original homepage subtitle and Free & instant badge at the owner\u2019s instruction",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
@@ -241,6 +241,16 @@
         "reason": "OA-006 E range suppression; self-referencing canonical"
       }
     },
+    "templates/business.html": {
+      "sha256": "7e55c900aeea1032699aa672bcfbc75699ae9c261b2e81130988fdf2c31215f6",
+      "significant_revision": "2026-12-05",
+      "reason": "New /business page for business and API-access enquiries",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": true,
+        "reason": "New /business page for business and API-access enquiries"
+      }
+    },
     "static/terms.html": {
       "sha256": "db6b9c8dafe6a325379e5d11e2a1e292fa694108482d9a2d7205539b812018d5",
       "significant_revision": "2026-07-17",
@@ -252,13 +262,13 @@
       }
     },
     "static/privacy.html": {
-      "sha256": "34d07ac2fc0efe4e0f075418a7bd708361f493a85df9ada7499cd9e529450f0c",
+      "sha256": "046fec12007b0e5f9d21a8c040817046a9d3594820357a37430c46cb73835008",
       "significant_revision": "2026-12-05",
-      "reason": "Contact centralised, measurement notice wording, and a Business enquiries section",
+      "reason": "Privacy notice: contact centralised, measurement notice dismissal, form convenience storage and Business enquiries section",
       "last_change": {
         "date": "2026-12-05",
         "significant": true,
-        "reason": "Contact centralised, measurement notice wording, and a Business enquiries section"
+        "reason": "Privacy notice: contact centralised, measurement notice dismissal, form convenience storage and Business enquiries section"
       }
     },
     "static/guides/mot-checklist.html": {
@@ -349,16 +359,6 @@
         "date": "2026-12-05",
         "significant": false,
         "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
-      }
-    },
-    "templates/business.html": {
-      "sha256": "7e55c900aeea1032699aa672bcfbc75699ae9c261b2e81130988fdf2c31215f6",
-      "significant_revision": "2026-12-05",
-      "reason": "New /business page for business and API-access enquiries",
-      "last_change": {
-        "date": "2026-12-05",
-        "significant": true,
-        "reason": "New /business page for business and API-access enquiries"
       }
     }
   }
