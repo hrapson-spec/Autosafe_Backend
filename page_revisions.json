@@ -12,13 +12,13 @@
       }
     },
     "App.tsx": {
-      "sha256": "86ccb2ca4c43c6a5342cf30b834d413357b5e0764c51c42af5b7644c3019bf64",
+      "sha256": "908f8d2db49c53405c8faaf2b8e7b86e1970c0507f6c503ef98b32bca10c1def",
       "significant_revision": "2026-10-02",
-      "reason": "Restore the original homepage subtitle and Free & instant badge at the owner’s instruction",
+      "reason": "Restore the original homepage subtitle and Free & instant badge at the owner\u2019s instruction",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
-        "reason": "registration-only lookup form, SEO handoff auto-submit flag and footer wiring"
+        "reason": "WP6 shared header and footer chrome (logo, navigation, three-column footer); no change to page body copy or legal text"
       }
     },
     "components/HeroForm.tsx": {
@@ -82,23 +82,23 @@
       }
     },
     "seo_pages.py": {
-      "sha256": "0dd2b3eacabb48ec570b5c5d1019192d3c88c0aa288208cc0e4d23f8febd1f64",
+      "sha256": "5a68b99dca7f8f345c52037a40699d8da9f19d9b70215cb80d0d450d8bd0db7a",
       "significant_revision": "2026-07-11",
       "reason": "f34319e 2026-07-11: retired local/insight pages; reworded Python-built page text (404 messages, link selection)",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
-        "reason": "contact-email Jinja global and /business sitemap entry"
+        "reason": "WP6: guides index route hidden from the OpenAPI schema"
       }
     },
     "templates/seo_base.html": {
-      "sha256": "7e3119d8e928b16a1f0cd8003933141500002ce0b62181d3d519d8e952f1dc16",
+      "sha256": "1afb8cea474d9c85a8f7f26994a63293df28a5142200969b6e3e55accdb01417",
       "significant_revision": "2026-02-06",
       "reason": "6b9ff53 2026-02-06: shared layout created; every later edit (disclaimer footer, nav/CTA copy, consent gate, styling, Umami tag, footer link targets, lang) is boilerplate",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
-        "reason": "registration-only lookup form, SEO handoff auto-submit flag and footer wiring"
+        "reason": "WP6 shared header and footer chrome (logo, navigation, three-column footer); no change to page body copy or legal text"
       }
     },
     "templates/seo_index.html": {
@@ -241,116 +241,6 @@
         "reason": "OA-006 E range suppression; self-referencing canonical"
       }
     },
-    "static/terms.html": {
-      "sha256": "db6b9c8dafe6a325379e5d11e2a1e292fa694108482d9a2d7205539b812018d5",
-      "significant_revision": "2026-07-17",
-      "reason": "85f737d 2026-07-17: legal copy describes both result states",
-      "last_change": {
-        "date": "2026-12-05",
-        "significant": false,
-        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
-      }
-    },
-    "static/privacy.html": {
-      "sha256": "34d07ac2fc0efe4e0f075418a7bd708361f493a85df9ada7499cd9e529450f0c",
-      "significant_revision": "2026-12-05",
-      "reason": "Contact centralised, measurement notice wording, and a Business enquiries section",
-      "last_change": {
-        "date": "2026-12-05",
-        "significant": true,
-        "reason": "Contact centralised, measurement notice wording, and a Business enquiries section"
-      }
-    },
-    "static/guides/mot-checklist.html": {
-      "sha256": "c5ae4f32165a1a3a9191f5479c9efb59ae0e0b4a3f1db0ad539134932bf0552b",
-      "significant_revision": "2026-10-02",
-      "reason": "Seven existing-page pilot: sourced cost and checklist guidance, distinct model and comparison reading guidance with a clear route to vehicle records",
-      "last_change": {
-        "date": "2026-12-05",
-        "significant": false,
-        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
-      }
-    },
-    "static/guides/common-mot-failures.html": {
-      "sha256": "a4426a8deeaf8f41ae324c4907f388334dcf31d760ff2ddb9bc79a8febf6e11d",
-      "significant_revision": "2026-10-02",
-      "reason": "OA-002: align public result modes, remove unsupported age/category claims and correct sourced visibility and retest guidance",
-      "last_change": {
-        "date": "2026-12-05",
-        "significant": false,
-        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
-      }
-    },
-    "static/guides/when-is-mot-due.html": {
-      "sha256": "3556b601c3db742cc403c28cef6b306bdd56ab003b37d27bf386b14cb4d4d81b",
-      "significant_revision": "2026-07-11",
-      "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy (guide body/FAQ copy)",
-      "last_change": {
-        "date": "2026-12-05",
-        "significant": false,
-        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
-      }
-    },
-    "static/guides/mot-failure-rates-by-car.html": {
-      "sha256": "b2655a73a6bc6f7f82f05bb3657fb5e3dccf172bef5c3a538fe11e3dce5fc3a1",
-      "significant_revision": "2026-12-05",
-      "reason": "WP3: plain-English dataset wording replaces developer terms in main copy and metadata",
-      "last_change": {
-        "date": "2026-12-05",
-        "significant": true,
-        "reason": "WP3: plain-English dataset wording replaces developer terms in main copy and metadata"
-      }
-    },
-    "static/guides/mot-rules-2026.html": {
-      "sha256": "d4fb52dba1d7a5330f906de914c88236ece650b6b3f738aaddc4862c02fc165e",
-      "significant_revision": "2026-10-02",
-      "reason": "OA-002: remove repeated unsupported annual failure-rate claims from cost and rules guides",
-      "last_change": {
-        "date": "2026-12-05",
-        "significant": false,
-        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
-      }
-    },
-    "static/guides/mot-defect-categories.html": {
-      "sha256": "2f35710bb4f8e0eed23ff0e54fc0081b35543b7e42a3ccecde09db66a118692d",
-      "significant_revision": "2026-07-11",
-      "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy (guide body/FAQ copy)",
-      "last_change": {
-        "date": "2026-12-05",
-        "significant": false,
-        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
-      }
-    },
-    "static/guides/mot-cost.html": {
-      "sha256": "6e93d0988397ea695c472b497b8e57299eeb8c46bdae722d1a1c65156e4c77ef",
-      "significant_revision": "2026-10-02",
-      "reason": "Seven existing-page pilot: sourced cost and checklist guidance, distinct model and comparison reading guidance with a clear route to vehicle records",
-      "last_change": {
-        "date": "2026-12-05",
-        "significant": false,
-        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
-      }
-    },
-    "static/guides/mot-history-check.html": {
-      "sha256": "00fec2ee076203e1b5178738f658d22e4d07619bdcb20b3216fd28a21ec01ec8",
-      "significant_revision": "2026-07-11",
-      "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy (guide body/FAQ copy)",
-      "last_change": {
-        "date": "2026-12-05",
-        "significant": false,
-        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
-      }
-    },
-    "static/guides/first-mot-guide.html": {
-      "sha256": "59fcfb28a053d27f499e2441862a2f821db839c640a57b1af77cff5cb04c28da",
-      "significant_revision": "2026-10-02",
-      "reason": "OA-002: remove first-test claims inferred from age bands and correct repeated visibility guidance",
-      "last_change": {
-        "date": "2026-12-05",
-        "significant": false,
-        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
-      }
-    },
     "templates/business.html": {
       "sha256": "7e55c900aeea1032699aa672bcfbc75699ae9c261b2e81130988fdf2c31215f6",
       "significant_revision": "2026-12-05",
@@ -359,6 +249,126 @@
         "date": "2026-12-05",
         "significant": true,
         "reason": "New /business page for business and API-access enquiries"
+      }
+    },
+    "templates/guides_index.html": {
+      "sha256": "5ff6b8b07a783ff0a93f2311a716e349791fc06a167ff2c1f62996bbbcf7e0c8",
+      "significant_revision": "2026-12-05",
+      "reason": "new /guides/ index page listing the nine MOT guides",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": true,
+        "reason": "new /guides/ index page listing the nine MOT guides"
+      }
+    },
+    "static/terms.html": {
+      "sha256": "347334292eb074d1b2d7a748a443361df08eb15b9314ff7da7b1be91b179d095",
+      "significant_revision": "2026-07-17",
+      "reason": "85f737d 2026-07-17: legal copy describes both result states",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": false,
+        "reason": "WP6 shared header and footer chrome (logo, navigation, three-column footer); no change to page body copy or legal text"
+      }
+    },
+    "static/privacy.html": {
+      "sha256": "8e3e1c959b5e876f035c4c3151854d244b633e5cf395f2c7d40a5ed04223727c",
+      "significant_revision": "2026-12-05",
+      "reason": "Contact centralised, measurement notice wording, and a Business enquiries section",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": false,
+        "reason": "WP6 shared header and footer chrome (logo, navigation, three-column footer); no change to page body copy or legal text"
+      }
+    },
+    "static/guides/mot-checklist.html": {
+      "sha256": "9b2498848cf425ae6e61b37243bf6302a6f31cfa48e413d0848cc65c5a01e14b",
+      "significant_revision": "2026-10-02",
+      "reason": "Seven existing-page pilot: sourced cost and checklist guidance, distinct model and comparison reading guidance with a clear route to vehicle records",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": false,
+        "reason": "WP6 shared header and footer chrome (logo, navigation, three-column footer); no change to page body copy or legal text"
+      }
+    },
+    "static/guides/common-mot-failures.html": {
+      "sha256": "f8de1e90613ca2f6b05b7bbe44b8647b79ce5228c38e7df5648a1dcebc9a4fa5",
+      "significant_revision": "2026-10-02",
+      "reason": "OA-002: align public result modes, remove unsupported age/category claims and correct sourced visibility and retest guidance",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": false,
+        "reason": "WP6 shared header and footer chrome (logo, navigation, three-column footer); no change to page body copy or legal text"
+      }
+    },
+    "static/guides/when-is-mot-due.html": {
+      "sha256": "ed452c4557f5759b9cd9ef64352f96641edacbfb267e09a46c5a9c8cf5fa99f5",
+      "significant_revision": "2026-07-11",
+      "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy (guide body/FAQ copy)",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": false,
+        "reason": "WP6 shared header and footer chrome (logo, navigation, three-column footer); no change to page body copy or legal text"
+      }
+    },
+    "static/guides/mot-failure-rates-by-car.html": {
+      "sha256": "bf2f325400632eea681883679c140f6351b9127460628acb78d51ebc053bce03",
+      "significant_revision": "2026-12-05",
+      "reason": "WP3: plain-English dataset wording replaces developer terms in main copy and metadata",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": false,
+        "reason": "WP6 shared header and footer chrome (logo, navigation, three-column footer); no change to page body copy or legal text"
+      }
+    },
+    "static/guides/mot-rules-2026.html": {
+      "sha256": "88d43935481680945422bc88308b81708036a872ad5d9cd76c92d94c8fa5081a",
+      "significant_revision": "2026-10-02",
+      "reason": "OA-002: remove repeated unsupported annual failure-rate claims from cost and rules guides",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": false,
+        "reason": "WP6 shared header and footer chrome (logo, navigation, three-column footer); no change to page body copy or legal text"
+      }
+    },
+    "static/guides/mot-defect-categories.html": {
+      "sha256": "20053b0a58d2f03097b465e7a712ab3ce85f7f62f85a65258d3d62ba9b3e5616",
+      "significant_revision": "2026-07-11",
+      "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy (guide body/FAQ copy)",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": false,
+        "reason": "WP6 shared header and footer chrome (logo, navigation, three-column footer); no change to page body copy or legal text"
+      }
+    },
+    "static/guides/mot-cost.html": {
+      "sha256": "f69d6802da99f06a48b7d2c02642791ecc2f9abf869f9d8245f06543b3630edb",
+      "significant_revision": "2026-10-02",
+      "reason": "Seven existing-page pilot: sourced cost and checklist guidance, distinct model and comparison reading guidance with a clear route to vehicle records",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": false,
+        "reason": "WP6 shared header and footer chrome (logo, navigation, three-column footer); no change to page body copy or legal text"
+      }
+    },
+    "static/guides/mot-history-check.html": {
+      "sha256": "3e4cdccb6082974e6f0804805f40be38c8655d75a4f6912d14c67fe3ccfefdd8",
+      "significant_revision": "2026-07-11",
+      "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy (guide body/FAQ copy)",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": false,
+        "reason": "WP6 shared header and footer chrome (logo, navigation, three-column footer); no change to page body copy or legal text"
+      }
+    },
+    "static/guides/first-mot-guide.html": {
+      "sha256": "83ac6b09a32a6cc2ed835bd81b07012f2570a83c3bca1568a2c3a133b31a0126",
+      "significant_revision": "2026-10-02",
+      "reason": "OA-002: remove first-test claims inferred from age bands and correct repeated visibility guidance",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": false,
+        "reason": "WP6 shared header and footer chrome (logo, navigation, three-column footer); no change to page body copy or legal text"
       }
     }
   }
