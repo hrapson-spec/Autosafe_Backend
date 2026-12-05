@@ -573,7 +573,12 @@
           if (input) input.focus();
           return;
         }
-        try { sessionStorage.setItem('autosafe_pending_registration', normalized); } catch (e) {}
+        // The plate travels in sessionStorage only, never in a URL. The flag
+        // asks /app to consume both keys once and run the lookup straight away.
+        try {
+          sessionStorage.setItem('autosafe_pending_registration', normalized);
+          sessionStorage.setItem('autosafe_pending_autosubmit', '1');
+        } catch (e) {}
         window.location.assign('/app');
       });
     </script>
