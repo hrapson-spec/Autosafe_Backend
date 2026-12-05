@@ -12,11 +12,13 @@ import { Button } from './ui';
 import {
   BUYER_PARTNER_CTA,
   ANOMALY_SELLER_QUESTION,
+  BUYER_REPORT_COST_CAPTION,
+  NO_MOT_TESTS_QUESTION,
   buildSellerQuestionsText,
   sellerQuestions,
   type BuyerPartnerCta,
 } from './buyerMode';
-import { COST_CAPTION, formatMonthYear, latestTest, repairRangeText, usableHistory } from './motHistory';
+import { formatMonthYear, latestTest, repairRangeText, usableHistory } from './motHistory';
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
@@ -98,7 +100,7 @@ export default function BuyerOfferPanel({
             <p className="mt-0.5 text-slate-800">
               If it fails its MOT, the expected repair bill falls in a wide range: <strong>{range}</strong>.
             </p>
-            <p className="text-xs text-slate-500">{COST_CAPTION}</p>
+            <p className="text-xs text-slate-500">{BUYER_REPORT_COST_CAPTION}</p>
           </>
         ) : (
           <p className="mt-0.5 text-sm text-slate-600">No repair estimate is available for this report.</p>
@@ -128,9 +130,7 @@ export default function BuyerOfferPanel({
             </li>
           )}
           <li>Can I see the service history and the previous MOT certificates?</li>
-          {!questions.hasHistory && (
-            <li>No recorded MOT history was available for this report. Ask the seller why, and ask to see the paperwork.</li>
-          )}
+          {questions.askWhyNoTests && <li data-testid="buyer-no-tests-question">{NO_MOT_TESTS_QUESTION}</li>}
         </ul>
         {test && questions.advisories.length === 0 && (
           <p className="mt-1 text-xs text-slate-500">

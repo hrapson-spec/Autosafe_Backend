@@ -12,7 +12,6 @@ import { trackFunnel } from '../utils/analytics';
 import { isVehiclePrediction } from './ReportCopy';
 import { priorityLabel } from './componentPriority';
 import {
-  COST_CAPTION,
   DEFAULT_VISIBLE_COMPONENTS,
   formatMonthYear,
   latestAdvisories,
@@ -26,6 +25,35 @@ import {
 /** Phrased for the seller; the neutral buyer-facing wording is MILEAGE_ANOMALY_TEXT. */
 export const ANOMALY_SELLER_QUESTION =
   'A recorded mileage reading is lower than an earlier one. Can you explain why, and show the service records?';
+
+/**
+ * The report-level repair figure is an expected cost given a failure, built
+ * from hand-set category weights, so it is captioned as an estimate, not as a
+ * price range (review fix 2). Identical to REPORT_COST_CAPTION in costCopy.ts
+ * on the phase-1/2 branch; deduplicate at merge.
+ */
+export const BUYER_REPORT_COST_CAPTION =
+  'Indicative estimate built from typical UK garage prices for the categories most likely to fail — a guide, not a quote.';
+
+/** Shown only when DVSA reports zero tests for a car that is old enough to have had its first MOT. */
+export const NO_MOT_TESTS_QUESTION =
+  'No MOT tests are recorded for this car. Cars normally have their first MOT at three years old — as this one is older, ask the seller why.';
+
+/** A car is "older than three years" when its manufacture year is more than three calendar years back. */
+export const FIRST_MOT_AGE_YEARS = 3;
+
+/**
+ * True only when MOT history was successfully looked up (available === true),
+ * DVSA holds no tests, and the vehicle year shows the car is past the age of
+ * its first MOT. Absent, null or unavailable history says nothing.
+ */
+export function shouldAskWhyNoMotTests(report: ReportV2, now: Date = new Date()): boolean {
+  const history = report.mot_history;
+  if (!history || history.available !== true || history.total_tests !== 0) return false;
+  const year = report.vehicle?.year;
+  if (typeof year !== 'number' || !Number.isFinite(year)) return false;
+  return now.getFullYear() - year > FIRST_MOT_AGE_YEARS;
+}
 
 export type ReportIntent = 'owner' | 'buyer';
 
@@ -85,7 +113,8 @@ export interface SellerQuestions {
   /** Labels of categories where a failure-type item appears in the recorded history. */
   failedBefore: string[];
   mileageAnomaly: boolean;
-  hasHistory: boolean;
+  /** True only when the no-recorded-tests question applies (see shouldAskWhyNoMotTests). */
+  askWhyNoTests: boolean;
 }
 
 export function sellerQuestions(report: ReportV2): SellerQuestions {
@@ -99,7 +128,7 @@ export function sellerQuestions(report: ReportV2): SellerQuestions {
     advisoryMonthYear: test ? formatMonthYear(test.completed_date) : null,
     failedBefore: ranked.filter((item) => item.failed_before === true).map((item) => item.label),
     mileageAnomaly: Boolean(history?.mileage_anomaly),
-    hasHistory: Boolean(history && history.total_tests > 0),
+    askWhyNoTests: shouldAskWhyNoMotTests(report),
   };
 }
 
@@ -147,14 +176,14 @@ export function buildSellerQuestionsText(report: ReportV2): string {
     lines.push(`- ${ANOMALY_SELLER_QUESTION}`);
   }
   lines.push('- Can I see the service history and the previous MOT certificates?');
-  if (!q.hasHistory) {
-    lines.push('- No recorded MOT history was available to AutoSafe for this car. Is there a reason?');
+  if (q.askWhyNoTests) {
+    lines.push(`- ${NO_MOT_TESTS_QUESTION}`);
   }
   lines.push('');
 
   const range = repairRangeText(report);
   if (range) {
-    lines.push(`If it fails its MOT, the expected repair bill is a wide range of ${range}. ${COST_CAPTION}`);
+    lines.push(`If it fails its MOT, the expected repair bill is a wide range of ${range}. ${BUYER_REPORT_COST_CAPTION}`);
   }
   lines.push('I would also like an independent pre-purchase inspection before agreeing a price.');
   return lines.join('\n');
