@@ -123,7 +123,9 @@ type FunnelStep =
   | 'accordion_opened'
   | 'sticky_cta_clicked'
   | 'share_whatsapp'
-  | 'share_copy_link';
+  | 'share_copy_link'
+  | 'risk_category_expanded'
+  | 'garage_modal_opened';
 
 const ALLOWED_FUNNEL_DATA_KEYS = new Set([
   'make',
@@ -132,6 +134,11 @@ const ALLOWED_FUNNEL_DATA_KEYS = new Set([
   'risk_percent',
   'primary_action',
   'variant',
+  // Fixed vocabularies only (component key, list rank, UI source): never
+  // plate, postcode, token or probability.
+  'category',
+  'rank',
+  'trigger_source',
 ]);
 
 function sanitizeEventData(

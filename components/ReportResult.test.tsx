@@ -227,9 +227,9 @@ describe('ReportResult', () => {
     const priorities = within(checks).getAllByRole('listitem');
     expect(priorities).toHaveLength(3);
     expect(priorities.map((item) => within(item).getByRole('heading').textContent)).toEqual([
-      'Brakes',
-      'Suspension',
-      'Tyres',
+      'BrakesCheck stopping feel and warning lights',
+      'SuspensionNotice knocks or pulling',
+      'TyresCheck tread and damage',
     ]);
     expect(within(checks).queryByText('Body & Chassis')).not.toBeInTheDocument();
     expect(within(checks).queryByText(/%/)).not.toBeInTheDocument();

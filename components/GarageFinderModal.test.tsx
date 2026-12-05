@@ -40,6 +40,8 @@ function submittedPayload(): GarageLeadSubmission {
 describe('GarageFinderModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // The modal now remembers a valid postcode for the session (RULING R1).
+    window.sessionStorage.clear();
   });
 
   afterEach(() => {
@@ -160,5 +162,137 @@ describe('GarageFinderModal', () => {
       />
     );
     expect(screen.getByLabelText(/^postcode/i)).toHaveValue('EC1A 1BB');
+  });
+
+  it('renders no numeric component percentage anywhere in the modal (RULING R4)', () => {
+    render(<GarageFinderModal isOpen onClose={vi.fn()} onSubmitSuccess={vi.fn()} report={fixtureVehiclePrediction} />);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.textContent).not.toMatch(/\d\s*%/);
+    expect(screen.getByText('Top priority')).toBeInTheDocument();
+    expect(screen.getAllByText('Worth checking').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('is a labelled modal dialog with fixed header, scrolling middle and fixed footer CTA', () => {
+    render(<GarageFinderModal isOpen onClose={vi.fn()} onSubmitSuccess={vi.fn()} report={fixtureVehiclePrediction} />);
+    const dialog = screen.getByRole('dialog', { name: 'Get matched with a garage' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(dialog).toHaveClass('max-h-[90vh]', 'flex', 'flex-col');
+    const submit = screen.getByRole('button', { name: /find garages near me|book a pre-mot check|request a pre-mot inspection/i });
+    expect(submit.closest('.overflow-y-auto')).toBeNull();
+    expect(screen.getByLabelText(/^email/i).closest('.overflow-y-auto')).not.toBeNull();
+  });
+
+  it('closes on Escape', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<GarageFinderModal isOpen onClose={onClose} onSubmitSuccess={vi.fn()} report={fixtureVehiclePrediction} />);
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('traps Tab inside the dialog in both directions', async () => {
+    const user = userEvent.setup();
+    render(<GarageFinderModal isOpen onClose={vi.fn()} onSubmitSuccess={vi.fn()} report={fixtureVehiclePrediction} />);
+    await new Promise(resolve => setTimeout(resolve, 150));
+    const close = screen.getByRole('button', { name: 'Close modal' });
+    // Step 2 is inert until email + postcode are valid, so the last tab stop is the submit button.
+    const submit = screen.getByRole('button', { name: /find garages near me|book a pre-mot check|request a pre-mot inspection/i });
+    submit.focus();
+    // Disabled submit is not focusable, so the last tab stop is the postcode input.
+    const postcode = screen.getByLabelText(/^postcode/i);
+    expect(document.activeElement).not.toBe(submit);
+    postcode.focus();
+    await user.tab();
+    expect(close).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(postcode).toHaveFocus();
+  });
+
+  it('puts the component the user asked about first in the issue list and keeps its true rank label', async () => {
+    const user = userEvent.setup();
+    render(
+      <GarageFinderModal
+        isOpen
+        onClose={vi.fn()}
+        onSubmitSuccess={vi.fn()}
+        report={fixtureVehiclePrediction}
+        focusComponent="suspension"
+      />
+    );
+    await user.type(screen.getByLabelText(/^email/i), 'driver@example.com');
+    await user.type(screen.getByLabelText(/^postcode/i), 'SW1A 1AA');
+    const removeButtons = await screen.findAllByRole('button', { name: /^Remove:/ });
+    expect(removeButtons[0]).toHaveAccessibleName(/Inspect suspension/);
+    const summaryRows = screen.getByText(/Inspection priorities, not diagnosed faults/).parentElement as HTMLElement;
+    expect(summaryRows.textContent).toMatch(/^Inspection priorities, not diagnosed faultsSuspensionWorth checking/);
+  });
+
+  it('does not change the top_risks rank order when a component is pre-tagged', async () => {
+    const user = userEvent.setup();
+    render(
+      <GarageFinderModal
+        isOpen
+        onClose={vi.fn()}
+        onSubmitSuccess={vi.fn()}
+        report={fixtureVehiclePrediction}
+        focusComponent="suspension"
+      />
+    );
+    await fillAndSubmit(user);
+    const lead = submittedPayload();
+    expect(lead.risk_data.top_risks).toEqual(['brakes', 'tyres', 'suspension']);
+    expect(lead.services_requested[0]).toMatch(/inspect suspension/);
+  });
+
+  it('returns focus to the trigger when the modal closes', () => {
+    const report = fixtureVehiclePrediction;
+    const { rerender } = render(
+      <>
+        <button type="button">trigger</button>
+        <GarageFinderModal isOpen={false} onClose={vi.fn()} onSubmitSuccess={vi.fn()} report={report} />
+      </>
+    );
+    const trigger = screen.getByRole('button', { name: 'trigger' });
+    trigger.focus();
+    rerender(
+      <>
+        <button type="button">trigger</button>
+        <GarageFinderModal isOpen onClose={vi.fn()} onSubmitSuccess={vi.fn()} report={report} />
+      </>
+    );
+    screen.getByRole('button', { name: 'Close modal' }).focus();
+    rerender(
+      <>
+        <button type="button">trigger</button>
+        <GarageFinderModal isOpen={false} onClose={vi.fn()} onSubmitSuccess={vi.fn()} report={report} />
+      </>
+    );
+    expect(trigger).toHaveFocus();
+  });
+
+  it('seeds the postcode from sessionStorage when no prop is given, and prefers the prop', () => {
+    window.sessionStorage.setItem('autosafe_postcode', 'ec1a 1bb');
+    const { unmount } = render(
+      <GarageFinderModal isOpen onClose={vi.fn()} onSubmitSuccess={vi.fn()} report={fixtureExactHigh} />
+    );
+    expect(screen.getByLabelText(/^postcode/i)).toHaveValue('EC1A 1BB');
+    unmount();
+    render(
+      <GarageFinderModal isOpen onClose={vi.fn()} onSubmitSuccess={vi.fn()} report={fixtureExactHigh} postcode="M1 1AE" />
+    );
+    expect(screen.getByLabelText(/^postcode/i)).toHaveValue('M1 1AE');
+  });
+
+  it('ignores an invalid stored postcode and writes a valid entry to sessionStorage only', async () => {
+    const user = userEvent.setup();
+    window.sessionStorage.setItem('autosafe_postcode', 'not a postcode');
+    render(<GarageFinderModal isOpen onClose={vi.fn()} onSubmitSuccess={vi.fn()} report={fixtureExactHigh} />);
+    const input = screen.getByLabelText(/^postcode/i);
+    expect(input).toHaveValue('');
+    await user.type(input, 'SW1A 1');
+    expect(window.sessionStorage.getItem('autosafe_postcode')).toBe('not a postcode');
+    await user.type(input, 'AA');
+    expect(window.sessionStorage.getItem('autosafe_postcode')).toBe('SW1A 1AA');
+    expect(window.localStorage.getItem('autosafe_postcode')).toBeNull();
   });
 });

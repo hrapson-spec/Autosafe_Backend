@@ -2,6 +2,15 @@ import React from 'react';
 import { trackFunnel } from '../utils/analytics';
 import { Button } from './ui';
 
+/**
+ * Space a page must reserve at its bottom so fixed content is never covered
+ * by the bar: bar height (1px border + 12px top padding + 44px md button +
+ * max(16px, safe-area inset)) plus 24px of breathing room. Keep in step with
+ * the classes below; verified by e2e/report-layout.spec.ts.
+ */
+export const STICKY_CTA_PAGE_PADDING_CLASS =
+  'pb-[calc(81px+max(16px,env(safe-area-inset-bottom)))] md:pb-8';
+
 interface StickyCtaProps {
   visible: boolean;
   ctaText: string;
