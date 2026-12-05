@@ -18,7 +18,7 @@ import { AlertTriangle, ArrowRight, Check, ChevronDown, Link2, Mail, MessageCirc
 import { Logo } from './Logo';
 import MotReminderCapture from './MotReminderCapture';
 import ReportResult, { formatRegistration } from './ReportResult';
-import StickyCta from './StickyCta';
+import StickyCta, { STICKY_CTA_PAGE_PADDING_CLASS } from './StickyCta';
 import { Button } from './ui';
 
 interface ReportDashboardProps {
@@ -44,6 +44,7 @@ function daysUntil(dateIso: string | null, now: number = Date.now()): number | u
 
 const ReportDashboard: React.FC<ReportDashboardProps> = ({ report, postcode, onReset, onRendered }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [taggedComponent, setTaggedComponent] = useState<string | null>(null);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [emailReportEmail, setEmailReportEmail] = useState('');
   const [emailReportState, setEmailReportState] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
@@ -69,8 +70,10 @@ const ReportDashboard: React.FC<ReportDashboardProps> = ({ report, postcode, onR
   }, [report]);
 
   const reminderBlockRef = useRef<HTMLDivElement>(null!);
+  const actionsRef = useRef<HTMLDivElement>(null);
   const { showStickyCta } = useStickyCtaVisibility({
-    blockRef: reminderBlockRef,
+    actionsRef,
+    reminderRef: reminderBlockRef,
     hasSubmitted,
   });
 
@@ -92,8 +95,10 @@ const ReportDashboard: React.FC<ReportDashboardProps> = ({ report, postcode, onR
     emailInput?.focus();
   };
 
-  const openGarage = () => {
+  const openGarage = (source: 'hero' | 'component_row' | 'sticky_bar' = 'hero', componentKey: string | null = null) => {
     trackFunnel('garage_cta_clicked');
+    trackFunnel('garage_modal_opened', { trigger_source: source, category: componentKey ?? 'general' });
+    setTaggedComponent(componentKey);
     setIsModalOpen(true);
   };
 
@@ -295,10 +300,16 @@ const ReportDashboard: React.FC<ReportDashboardProps> = ({ report, postcode, onR
   );
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-8 p-4 animate-fade-in md:p-8">
+    <div className={`mx-auto w-full max-w-5xl space-y-8 p-4 animate-fade-in md:p-8 ${STICKY_CTA_PAGE_PADDING_CLASS}`}>
       {renderHeader()}
 
-      <ReportResult report={report} onReminder={focusReminder} onGarage={openGarage} />
+      <ReportResult
+        report={report}
+        onReminder={focusReminder}
+        onGarage={() => openGarage('hero')}
+        onGarageForComponent={(key) => openGarage('component_row', key)}
+        actionsRef={actionsRef}
+      />
 
       {hasSubmitted && (
         <div
@@ -352,6 +363,7 @@ const ReportDashboard: React.FC<ReportDashboardProps> = ({ report, postcode, onR
         onSubmitSuccess={() => setHasSubmitted(true)}
         report={report}
         postcode={postcode}
+        focusComponent={taggedComponent}
       />
 
       <StickyCta

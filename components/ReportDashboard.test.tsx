@@ -15,6 +15,7 @@ import {
 import { trackFunnel } from '../utils/analytics';
 import { buildScopeDisclosure, sampleSizeBadge } from './ReportCopy';
 import ReportDashboard from './ReportDashboard';
+import { STICKY_CTA_PAGE_PADDING_CLASS } from './StickyCta';
 
 vi.mock('../services/autosafeApi', () => ({
   submitReportEmail: vi.fn().mockResolvedValue({ success: true }),
@@ -248,5 +249,40 @@ describe('ReportDashboard final layout', () => {
     expect(eventNames).not.toContain('recommendation_viewed');
     expect(eventNames).not.toContain('motivator_card_viewed');
     expect(eventNames).not.toContain('secondary_cta_clicked');
+  });
+});
+
+describe('ReportDashboard component quotes and analytics', () => {
+  it('opens the garage modal pre-tagged with the chosen component and emits a plate-free event', async () => {
+    const user = userEvent.setup();
+    render(<ReportDashboard report={fixtureVehiclePrediction} onReset={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: /^Tyres/ }));
+    await user.click(screen.getByRole('button', { name: 'Get quotes for Tyres' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Get matched with a garage' });
+    expect(dialog).toBeInTheDocument();
+    expect(trackFunnelMock).toHaveBeenCalledWith('garage_modal_opened', {
+      trigger_source: 'component_row',
+      category: 'tyres',
+    });
+    expect(trackFunnelMock).toHaveBeenCalledWith('risk_category_expanded', { category: 'tyres', rank: 2 });
+    expect(JSON.stringify(trackFunnelMock.mock.calls)).not.toMatch(/AB12|postcode|token|%/i);
+  });
+
+  it('tags the hero garage button as source hero with a general category', async () => {
+    const user = userEvent.setup();
+    render(<ReportDashboard report={fixtureVehiclePrediction} onReset={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Find a local garage' }));
+    expect(trackFunnelMock).toHaveBeenCalledWith('garage_modal_opened', {
+      trigger_source: 'hero',
+      category: 'general',
+    });
+  });
+
+  it('reserves bottom space for the mobile sticky bar', () => {
+    const { container } = render(<ReportDashboard report={fixtureVehiclePrediction} onReset={vi.fn()} />);
+    const page = container.firstElementChild as HTMLElement;
+    expect(page.className).toContain(STICKY_CTA_PAGE_PADDING_CLASS);
   });
 });
