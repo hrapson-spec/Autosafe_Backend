@@ -76,4 +76,16 @@ describe('StickyCta', () => {
     });
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  it('sits above the cookie banner via --consent-h, and hides fully below it', () => {
+    const { rerender } = render(
+      <StickyCta visible ctaText="Get this report & reminders" primaryAction="SET_REMINDER" onClick={vi.fn()} />
+    );
+    const wrapper = screen.getByTestId('sticky-cta');
+    expect(wrapper).toHaveClass('bottom-[var(--consent-h,0px)]');
+    rerender(
+      <StickyCta visible={false} ctaText="Get this report & reminders" primaryAction="SET_REMINDER" onClick={vi.fn()} />
+    );
+    expect(wrapper).toHaveClass('translate-y-[calc(100%+var(--consent-h,0px))]');
+  });
 });
