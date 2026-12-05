@@ -32,6 +32,33 @@ def _get_risk_level(failure_risk: float) -> tuple:
 
 _VEHICLE_COMPARISON_SCOPES = {"exact_band", "age_band_only", "model_average"}
 
+# RULING R4 (SITE_SPEC_20261205): per-category weights are hand-set
+# heuristics, not calibrated probabilities, so no email ever prints a
+# per-component percentage. The browser sends one of these rank labels; an
+# older client's "NN%" value is replaced by the label for its list position.
+_PREDICTION_FAULT_LABELS = ("Top priority", "Worth checking")
+_COMPARISON_FAULT_LABELS = ("Most common pattern", "Also common")
+_KNOWN_FAULT_LABELS = frozenset(_PREDICTION_FAULT_LABELS + _COMPARISON_FAULT_LABELS)
+
+
+def normalise_fault_labels(common_faults: List[Dict], match_scope: Optional[str] = None) -> List[Dict]:
+    """Copy of ``common_faults`` whose risk_level is always a rank label.
+
+    A known label is kept; anything else (including a legacy "12%" string)
+    is replaced by the label for the list position and the result kind.
+    Only ``component`` and ``risk_level`` survive.
+    """
+    labels = _PREDICTION_FAULT_LABELS if _is_prediction(match_scope) else _COMPARISON_FAULT_LABELS
+    cleaned: List[Dict] = []
+    for index, fault in enumerate(common_faults or []):
+        if not isinstance(fault, dict):
+            continue
+        level = fault.get("risk_level")
+        if level not in _KNOWN_FAULT_LABELS:
+            level = labels[0] if index == 0 else labels[1]
+        cleaned.append({"component": str(fault.get("component") or "Unknown")[:80], "risk_level": level})
+    return cleaned
+
 
 def _is_prediction(match_scope: Optional[str]) -> bool:
     """A saved vehicle_prediction report (per-vehicle model output); every
@@ -654,6 +681,7 @@ def generate_report_email(
         Dict with 'subject', 'html', and 'text' keys
     """
     failure_rate_percent = round(failure_risk * 100)
+    common_faults = normalise_fault_labels(common_faults, match_scope)
 
     # MOT expiry display
     mot_display = ""
@@ -679,10 +707,8 @@ def generate_report_email(
         </tr>
     """)
     for fault in common_faults[:6]:
-        level = fault.get('risk_level', 'Low')
-        if level == 'High':
-            bg_color, text_color = "#FEE2E2", "#DC2626"
-        elif level == 'Medium':
+        level = fault.get('risk_level', 'Worth checking')
+        if level in ('Top priority', 'Most common pattern'):
             bg_color, text_color = "#FEF3C7", "#D97706"
         else:
             bg_color, text_color = "#DBEAFE", "#2563EB"
@@ -810,9 +836,8 @@ def generate_report_email(
 
     # Plain text version
     fault_text = ""
-    _fault_suffix = "priority" if _is_prediction(match_scope) else "recorded rate"
     for fault in common_faults[:6]:
-        fault_text += f"  - {fault.get('component', 'Unknown')}: {fault.get('risk_level', 'Unknown')} {_fault_suffix}\n"
+        fault_text += f"  - {fault.get('component', 'Unknown')}: {fault.get('risk_level', 'Worth checking')}\n"
 
     text_template = _jinja_env.from_string("""
 AUTOSAFE VEHICLE REPORT

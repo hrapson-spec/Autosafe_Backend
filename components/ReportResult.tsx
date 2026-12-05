@@ -10,6 +10,10 @@ import {
   Wrench,
 } from './Icons';
 import ComponentAccordion from './ComponentAccordion';
+import { ComponentBadges, ComponentExtras } from './ComponentEvidence';
+import MotHistorySection from './MotHistorySection';
+import { RepairCostSummary } from './RepairCostSummary';
+import { latestTestMonthYear, rankedComponents } from './motHistory';
 import { hasVehicleComparison, reportRateDisplay } from './ReportCopy';
 import { Button, Card } from './ui';
 
@@ -179,9 +183,8 @@ const ReportResult: React.FC<ReportResultProps> = ({
   const comparisonSummary = vehicleComparison
     ? `${comparisonLabel}: ${frequency.text} failed their MOT`
     : `${comparisonLabel}: ${frequency.text} recorded MOT tests resulted in failure`;
-  const priorities = report.components.available && report.components.items
-    ? [...report.components.items].sort((a, b) => b.risk - a.risk).slice(0, 3)
-    : [];
+  const priorities = rankedComponents(report);
+  const lastTestMonthYear = latestTestMonthYear(report);
   const motExpiryDate = parseMotExpiryDate(report.mot.expiry_date);
   const prepareBy = preparationDate(motExpiryDate);
 
@@ -285,6 +288,8 @@ const ReportResult: React.FC<ReportResultProps> = ({
                 <ComponentAccordion
                   items={priorities}
                   onGetQuotes={onGarageForComponent ? (item, rank) => onGarageForComponent(item.key, rank) : undefined}
+                  renderBadges={(item) => <ComponentBadges item={item} />}
+                  renderExtras={(item) => <ComponentExtras item={item} lastTestMonthYear={lastTestMonthYear} />}
                 />
               ) : (
                 <p className="mt-4 text-sm leading-relaxed text-slate-600">
@@ -297,6 +302,8 @@ const ReportResult: React.FC<ReportResultProps> = ({
           </Card>
         </aside>
       </div>
+
+      <RepairCostSummary report={report} />
 
       <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
@@ -324,6 +331,8 @@ const ReportResult: React.FC<ReportResultProps> = ({
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </a>
       </div>
+
+      <MotHistorySection report={report} />
     </section>
   );
 };

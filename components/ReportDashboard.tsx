@@ -8,12 +8,15 @@ import {
   buildScopeDisclosure,
   buildWhatsAppMessage,
   demoBanner,
+  isVehiclePrediction,
   lastRecordedMileageLine,
   mileageHeaderValue,
   reportRateDisplay,
   sampleSizeBadge,
 } from './ReportCopy';
 import GarageFinderModal from './GarageFinderModal';
+import { priorityLabel } from './componentPriority';
+import { rankedComponents } from './motHistory';
 import { AlertTriangle, ArrowRight, Check, ChevronDown, Link2, Mail, MessageCircle } from './Icons';
 import { Logo } from './Logo';
 import MotReminderCapture from './MotReminderCapture';
@@ -118,12 +121,11 @@ const ReportDashboard: React.FC<ReportDashboardProps> = ({ report, postcode, onR
         vehicle_year: report.vehicle.year ?? undefined,
         failure_risk: report.risk.failure_risk,
         match_scope: report.evidence.match_scope,
-        common_faults: report.components.available && report.components.items
-          ? report.components.items.map((item) => ({
-              component: item.label,
-              risk_level: `${Math.round(item.risk * 100)}%`,
-            }))
-          : [],
+        // R4: the email carries the rank label, never a per-component percentage.
+        common_faults: rankedComponents(report).map((item, index) => ({
+          component: item.label,
+          risk_level: priorityLabel(index + 1, isVehiclePrediction(report)),
+        })),
         repair_cost_min: report.repair_estimate?.range_low,
         repair_cost_max: report.repair_estimate?.range_high,
         mot_expiry_date: report.mot.expiry_date ?? undefined,
