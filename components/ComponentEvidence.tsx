@@ -59,6 +59,7 @@ export function ComponentExtras({
         <div>
           <p className="text-sm font-semibold text-slate-900">
             Typical UK garage price: {formatGbpRange(cost.min, cost.max)}
+            {item.key === 'tyres' ? ' per tyre' : ''}
           </p>
           <p className="text-xs leading-relaxed text-slate-500">{COST_CAPTION}</p>
         </div>

@@ -64,6 +64,16 @@ describe('component evidence rows', () => {
     expect(within(screen.getByRole('button', { name: /^Suspension/ })).queryByText(/before|Advisory/)).toBeNull();
   });
 
+  it('states the tyre price is per tyre, as the repair-cost table defines it', async () => {
+    const user = userEvent.setup();
+    renderResult(thaw(EXAMPLE_REPORT));
+    await user.click(screen.getByRole('button', { name: /Show all categories/i }));
+    const tyres = screen.getByRole('button', { name: /^Tyres/ });
+    await user.click(tyres);
+    const panel = document.getElementById(tyres.getAttribute('aria-controls') as string) as HTMLElement;
+    expect(within(panel).getByText('Typical UK garage price: £60–£200 per tyre')).toBeInTheDocument();
+  });
+
   it('never prints a percentage inside any component row (R4)', async () => {
     const user = userEvent.setup();
     renderResult(thaw(EXAMPLE_REPORT));
@@ -94,8 +104,8 @@ describe('report-level repair cost', () => {
     renderResult(thaw(EXAMPLE_REPORT));
     const box = screen.getByTestId('repair-cost-summary');
     expect(within(box).getByRole('heading', { name: 'Expected repair bill if it fails' })).toBeInTheDocument();
-    expect(box).toHaveTextContent('£230');
-    expect(box).toHaveTextContent('£150–£390');
+    expect(box).toHaveTextContent('£330');
+    expect(box).toHaveTextContent('£200–£550');
     expect(box).toHaveTextContent('says nothing about whether it will');
     expect(within(box).getByText(REPORT_COST_CAPTION)).toBeInTheDocument();
     expect(within(box).queryByText(COST_CAPTION)).toBeNull();
