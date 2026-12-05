@@ -2,10 +2,10 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Routes, Route as RouterRoute, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import HeroForm from './components/HeroForm';
+import SiteFooter from './components/SiteFooter';
 
 const ReportScreen = lazy(() => import('./components/ReportScreen'));
-const PrivacyPage = lazy(() => import('./components/PrivacyPage'));
-const TermsPage = lazy(() => import('./components/TermsPage'));
+const ExampleReport = lazy(() => import('./components/ExampleReport'));
 const MOTChecklist = lazy(() => import('./components/guides').then(m => ({ default: m.MOTChecklist })));
 const CommonFailures = lazy(() => import('./components/guides').then(m => ({ default: m.CommonFailures })));
 const WhenMOTDue = lazy(() => import('./components/guides').then(m => ({ default: m.WhenMOTDue })));
@@ -15,7 +15,15 @@ import { createReport } from './services/reportApi';
 import { ReportApiError, mapErrorToMessage } from './services/errorMessages';
 import { AlertCircle, BrainCircuit, Database, Route } from './components/Icons';
 import { Logo } from './components/Logo';
-import { trackConversion, trackFunnel, trackPageView } from './utils/analytics';
+import {
+  lookupErrorCodeFor,
+  trackConversion,
+  trackFunnel,
+  trackLookupFailed,
+  trackLookupSubmitted,
+  trackPageView,
+  type LookupSource,
+} from './utils/analytics';
 import { checkErrorCategory, emitAcquisitionEvent, newOperationId } from './utils/acquisitionEvents';
 
 interface HomePageProps {
@@ -24,17 +32,43 @@ interface HomePageProps {
   errorMessage: string | null;
   stats: PublicStats | null;
   initialRegistration: string;
+  errorCode: string | null;
+  onInvalidSubmit: () => void;
+  onTryExample: () => void;
 }
 
-function consumePendingRegistration(): string {
-  if (typeof window === 'undefined') return '';
+// SEO-page handoff (templates/seo_base.html): the plate travels in
+// sessionStorage, never in a URL, together with a one-shot auto-submit flag.
+const PENDING_REGISTRATION_KEY = 'autosafe_pending_registration';
+const PENDING_AUTOSUBMIT_KEY = 'autosafe_pending_autosubmit';
+const LOOKUP_ERROR_ID = 'lookup-error';
+
+interface PendingHandoff {
+  registration: string;
+  autoSubmit: boolean;
+}
+
+// Pure read: safe under StrictMode's double-invoked state initialisers. The
+// keys are removed by clearPendingHandoff() from a mount effect (one-shot).
+function readPendingHandoff(): PendingHandoff {
+  if (typeof window === 'undefined') return { registration: '', autoSubmit: false };
   try {
-    const raw = window.sessionStorage.getItem('autosafe_pending_registration') || '';
-    window.sessionStorage.removeItem('autosafe_pending_registration');
+    const raw = window.sessionStorage.getItem(PENDING_REGISTRATION_KEY) || '';
+    const flag = window.sessionStorage.getItem(PENDING_AUTOSUBMIT_KEY);
     const normalized = raw.replace(/\s/g, '').toUpperCase();
-    return /^[A-Z0-9]{2,8}$/.test(normalized) ? normalized : '';
+    const registration = /^[A-Z0-9]{2,8}$/.test(normalized) ? normalized : '';
+    return { registration, autoSubmit: registration !== '' && flag === '1' };
   } catch {
-    return '';
+    return { registration: '', autoSubmit: false };
+  }
+}
+
+function clearPendingHandoff(): void {
+  try {
+    window.sessionStorage.removeItem(PENDING_REGISTRATION_KEY);
+    window.sessionStorage.removeItem(PENDING_AUTOSUBMIT_KEY);
+  } catch {
+    // Storage unavailable: nothing was stored either.
   }
 }
 
@@ -46,9 +80,9 @@ function consumePendingRegistration(): string {
 // subtree, including HeroForm, wiping any text the user had already typed.
 // Props-driven + module scope fixes that: same function reference every
 // render, so React updates in place instead of remounting.
-function HomePage({ onSubmit, isLoading, errorMessage, stats, initialRegistration }: HomePageProps) {
+function HomePage({ onSubmit, isLoading, errorMessage, stats, initialRegistration, errorCode, onInvalidSubmit, onTryExample }: HomePageProps) {
   return (
-    <div className="min-h-screen flex flex-col font-sans text-slate-900 bg-[#F0F0F0]">
+    <div className="flex-grow flex flex-col font-sans text-slate-900 bg-[#F0F0F0]">
       <Helmet>
         <title>AutoSafe | MOT Records &amp; Evidence</title>
         <meta name="description" content="Check recorded MOT history, understand the evidence behind your result, and prepare for your next test. Estimates and comparisons are clearly labelled." />
@@ -98,6 +132,10 @@ function HomePage({ onSubmit, isLoading, errorMessage, stats, initialRegistratio
                 onSubmit={onSubmit}
                 isLoading={isLoading}
                 initialRegistration={initialRegistration}
+                lookupErrorCode={errorCode}
+                lookupErrorId={LOOKUP_ERROR_ID}
+                onInvalidSubmit={onInvalidSubmit}
+                onTryExample={onTryExample}
               />
             </div>
 
@@ -149,7 +187,8 @@ function HomePage({ onSubmit, isLoading, errorMessage, stats, initialRegistratio
 
           {errorMessage && (
             <div
-              className="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-white text-red-600 px-6 py-3 rounded-full shadow-lg border border-red-100 flex items-center gap-2 z-50"
+              id={LOOKUP_ERROR_ID}
+              className="fixed bottom-[calc(2rem_+_var(--consent-h,0px))] left-1/2 transform -translate-x-1/2 bg-white text-red-600 px-6 py-3 rounded-full shadow-lg border border-red-100 flex items-center gap-2 z-50"
               role="alert"
             >
               <AlertCircle className="w-5 h-5" aria-hidden="true" />
@@ -157,24 +196,18 @@ function HomePage({ onSubmit, isLoading, errorMessage, stats, initialRegistratio
             </div>
           )}
 
-          {/* Footer Links in bottom area */}
-          <div className="mt-auto pt-16 text-center space-y-8 opacity-80">
-            <div className="text-[10px] md:text-xs text-slate-400 max-w-md mx-auto leading-relaxed uppercase tracking-widest font-medium">
-              Contains public sector information licensed under the Open Government Licence v3.0.
-              <br />
-              Data from DVSA • Not official government advice.
-            </div>
-            <div className="flex justify-center gap-4 text-xs text-slate-600 font-semibold tracking-widest uppercase">
-              <Link to="/app/terms" className="hover:text-slate-900 transition-colors py-2 px-3 min-h-[44px] flex items-center focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 rounded">Terms</Link>
-              <Link to="/app/privacy" className="hover:text-slate-900 transition-colors py-2 px-3 min-h-[44px] flex items-center focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 rounded">Privacy</Link>
-              <a href="mailto:autosafehq@gmail.com" className="hover:text-slate-900 transition-colors py-2 px-3 min-h-[44px] flex items-center focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 rounded">Feedback</a>
-            </div>
-          </div>
-
         </div>
       </main>
     </div>
   );
+}
+
+/** Full-page redirect to a static legal document (server also 301s these paths). */
+function LegalRedirect({ to }: { to: string }) {
+  useEffect(() => {
+    window.location.replace(to);
+  }, [to]);
+  return null;
 }
 
 const App: React.FC = () => {
@@ -183,7 +216,10 @@ const App: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<PublicStats | null>(null);
-  const [pendingRegistration] = useState(consumePendingRegistration);
+  const [pendingHandoff] = useState(readPendingHandoff);
+  const pendingRegistration = pendingHandoff.registration;
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const autoSubmitStarted = useRef(false);
   const pendingSubmission = useRef<{ fingerprint: string; idempotencyKey: string; operationId: string } | null>(null);
 
   useEffect(() => {
@@ -195,11 +231,20 @@ const App: React.FC = () => {
     trackPageView();
   }, [pathname]);
 
-  const handleCarCheck = async ({ registration, postcode }: RegistrationQuery) => {
+  const lookupSource = (): LookupSource => (pathname === '/' ? 'home' : 'app');
+
+  const handleCarCheck = async (
+    { registration, postcode }: RegistrationQuery,
+    source: LookupSource = lookupSource(),
+  ) => {
     setLoading(true);
     setError(null);
+    setErrorCode(null);
+    // Postcode is optional (R1). Normalise once; empty means "not given".
+    const postcodeValue = (postcode ?? '').replace(/\s/g, '').toUpperCase();
+    trackLookupSubmitted({ source_page: source, is_example_car: false, has_postcode: postcodeValue !== '' });
 
-    const fingerprint = `${registration.replace(/\s/g, '').toUpperCase()}|${postcode.replace(/\s/g, '').toUpperCase()}`;
+    const fingerprint = `${registration.replace(/\s/g, '').toUpperCase()}|${postcodeValue}`;
     if (!pendingSubmission.current || pendingSubmission.current.fingerprint !== fingerprint) {
       // A new logical operation: one random, input-independent operation id
       // per deliberate check (OA-004). check_started is emitted once per
@@ -222,7 +267,7 @@ const App: React.FC = () => {
     try {
       const report = await createReport(
         registration,
-        postcode,
+        postcode || null,
         pendingSubmission.current.idempotencyKey,
       );
       // The logical operation completed. A later deliberate check, even for
@@ -243,7 +288,7 @@ const App: React.FC = () => {
       });
 
       if (report.report_token) {
-        navigate(`/app/report/${report.report_token}`, { state: { postcode, operationId } });
+        navigate(`/app/report/${report.report_token}`, { state: { ...(postcode ? { postcode } : {}), operationId } });
       } else {
         // Persistence-degraded response: report_token is null, so there is
         // no share-token route to send the user to. Rather than fabricate
@@ -253,7 +298,7 @@ const App: React.FC = () => {
         // directly instead of fetching. Sharing is already honestly
         // disabled inside the report (persistence.share_available is
         // false), so nothing here implies a link that doesn't exist.
-        navigate('/app/report/unsaved', { state: { postcode, inlineReport: report, operationId } });
+        navigate('/app/report/unsaved', { state: { ...(postcode ? { postcode } : {}), inlineReport: report, operationId } });
       }
     } catch (err) {
       if (!reportCreated) {
@@ -265,6 +310,8 @@ const App: React.FC = () => {
           stage: 'create_report',
         });
       }
+      trackLookupFailed(lookupErrorCodeFor(err instanceof ReportApiError ? err.code : undefined));
+      setErrorCode(err instanceof ReportApiError ? err.code : 'unknown');
       if (err instanceof ReportApiError) {
         // A 409 means the server has positively established that this key
         // cannot represent the pending operation. Reusing it would trap the
@@ -284,19 +331,54 @@ const App: React.FC = () => {
     }
   };
 
+  // Consume the SEO handoff once (StrictMode-safe: the ref survives the
+  // simulated remount), then auto-submit a valid plate with the normal
+  // loading state. On failure the plate stays pre-filled with the error shown.
+  useEffect(() => {
+    if (autoSubmitStarted.current) return;
+    autoSubmitStarted.current = true;
+    clearPendingHandoff();
+    if (pendingHandoff.autoSubmit && (pathname === '/' || pathname === '/app')) {
+      void handleCarCheck({ registration: pendingHandoff.registration }, 'seo_handoff');
+    }
+    // Mount-only by design.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleInvalidSubmit = () => trackLookupFailed('invalid_format');
+  const handleTryExample = () => {
+    trackLookupSubmitted({ source_page: lookupSource(), is_example_car: true, has_postcode: false });
+    navigate('/app/example');
+  };
+  const homeProps = {
+    onSubmit: (query: RegistrationQuery) => { void handleCarCheck(query); },
+    isLoading: loading,
+    errorMessage: error,
+    stats,
+    initialRegistration: pendingRegistration,
+    errorCode,
+    onInvalidSubmit: handleInvalidSubmit,
+    onTryExample: handleTryExample,
+  };
+
   return (
-    <Suspense fallback={<div className="flex justify-center py-20"><div className="animate-spin h-8 w-8 border-2 border-slate-300 border-t-slate-900 rounded-full" /></div>}>
-      <Routes>
-        <RouterRoute path="/" element={<HomePage onSubmit={handleCarCheck} isLoading={loading} errorMessage={error} stats={stats} initialRegistration={pendingRegistration} />} />
-        <RouterRoute path="/app" element={<HomePage onSubmit={handleCarCheck} isLoading={loading} errorMessage={error} stats={stats} initialRegistration={pendingRegistration} />} />
-        <RouterRoute path="/app/report/:token" element={<ReportScreen />} />
-        <RouterRoute path="/app/privacy" element={<PrivacyPage />} />
-        <RouterRoute path="/app/terms" element={<TermsPage />} />
-        <RouterRoute path="/app/guides/mot-checklist" element={<MOTChecklist />} />
-        <RouterRoute path="/app/guides/common-mot-failures" element={<CommonFailures />} />
-        <RouterRoute path="/app/guides/when-is-mot-due" element={<WhenMOTDue />} />
-      </Routes>
-    </Suspense>
+    <div className="min-h-screen flex flex-col">
+      <Suspense fallback={<div className="flex justify-center py-20"><div className="animate-spin h-8 w-8 border-2 border-slate-300 border-t-slate-900 rounded-full" /></div>}>
+        <Routes>
+          <RouterRoute path="/" element={<HomePage {...homeProps} />} />
+          <RouterRoute path="/app" element={<HomePage {...homeProps} />} />
+          <RouterRoute path="/app/example" element={<ExampleReport />} />
+          <RouterRoute path="/app/report/:token" element={<ReportScreen />} />
+          {/* Canonical legal pages are the static /terms and /privacy documents. */}
+          <RouterRoute path="/app/privacy" element={<LegalRedirect to="/privacy" />} />
+          <RouterRoute path="/app/terms" element={<LegalRedirect to="/terms" />} />
+          <RouterRoute path="/app/guides/mot-checklist" element={<MOTChecklist />} />
+          <RouterRoute path="/app/guides/common-mot-failures" element={<CommonFailures />} />
+          <RouterRoute path="/app/guides/when-is-mot-due" element={<WhenMOTDue />} />
+        </Routes>
+      </Suspense>
+      <SiteFooter />
+    </div>
   );
 };
 

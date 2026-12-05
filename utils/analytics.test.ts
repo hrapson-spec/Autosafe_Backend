@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { trackConversion, trackFunnel, trackPageView, trackReportView } from './analytics';
+import {
+  lookupErrorCodeFor,
+  trackConversion,
+  trackFunnel,
+  trackLookupFailed,
+  trackLookupSubmitted,
+  trackPageView,
+  trackReportView,
+} from './analytics';
 
 type Payload = Record<string, unknown>;
 type BeforeSend = (type: string, payload: Payload) => Payload | false;
@@ -166,5 +174,54 @@ describe('legacy analytics collection is retired', () => {
     expect(index.default).not.toContain('umami-production-cb51.up.railway.app/script.js');
     expect(loader.default).not.toContain('createElement');
     expect(loader.default).not.toContain('fetch(');
+  });
+});
+
+describe('lookup events', () => {
+  it('sends only the three reviewed lookup_submitted fields, dropping anything else', () => {
+    const track = vi.fn();
+    window.umami = { track };
+
+    trackLookupSubmitted({
+      source_page: 'seo_handoff',
+      is_example_car: false,
+      has_postcode: false,
+      registration: 'AB12CDE',
+      postcode: 'SW1A 1AA',
+      report_token: 'secret-token',
+    } as unknown as Parameters<typeof trackLookupSubmitted>[0]);
+
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith('lookup_submitted', {
+      source_page: 'seo_handoff',
+      is_example_car: false,
+      has_postcode: false,
+    });
+  });
+
+  it('sends lookup_failed with the error code only', () => {
+    const track = vi.fn();
+    window.umami = { track };
+    trackLookupFailed('vehicle_not_found');
+    expect(track).toHaveBeenCalledWith('lookup_failed', { error_code: 'vehicle_not_found' });
+  });
+
+  it('does nothing without Umami (no consent) and never on bearer report routes', () => {
+    expect(() => trackLookupFailed('server_error')).not.toThrow();
+    const track = vi.fn();
+    window.umami = { track };
+    window.history.replaceState({}, '', '/app/report/abc123');
+    trackLookupSubmitted({ source_page: 'app', is_example_car: false, has_postcode: false });
+    trackLookupFailed('invalid_format');
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it('maps API and client error codes to the reviewed enum', () => {
+    expect(lookupErrorCodeFor('invalid_registration')).toBe('invalid_format');
+    expect(lookupErrorCodeFor('invalid_format')).toBe('invalid_format');
+    expect(lookupErrorCodeFor('vehicle_not_found')).toBe('vehicle_not_found');
+    for (const code of ['dvsa_unavailable', 'rate_limited', 'network_error', 'internal_error', undefined, 'whatever']) {
+      expect(lookupErrorCodeFor(code)).toBe('server_error');
+    }
   });
 });

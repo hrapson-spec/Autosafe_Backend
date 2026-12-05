@@ -176,7 +176,6 @@ def test_public_record_count_is_derived_from_primary_dataset_metadata():
 
 def test_public_privacy_notice_does_not_claim_unimplemented_outcome_linkage():
     sources = [
-        (ROOT / "components" / "PrivacyPage.tsx").read_text(encoding="utf-8"),
         (ROOT / "static" / "privacy.html").read_text(encoding="utf-8"),
     ]
     for source in sources:
@@ -201,7 +200,6 @@ def test_public_privacy_notice_discloses_conditional_prediction_processing():
     BOTH states (per-vehicle predicted chance when available, labelled
     comparison otherwise) and deny diagnosis/outcome determination for both."""
     sources = [
-        (ROOT / "components" / "PrivacyPage.tsx").read_text(encoding="utf-8"),
         (ROOT / "static" / "privacy.html").read_text(encoding="utf-8"),
     ]
     for source in sources:

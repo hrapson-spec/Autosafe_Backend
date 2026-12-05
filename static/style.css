@@ -76,6 +76,39 @@ body {
     min-height: 100vh;
 }
 
+/* ===== Links (design-system: slate accent, hover, visible keyboard focus) =====
+   Replaces browser-default blue underlined links on static pages. Component
+   classes (.cta-box a, .app-footer a, ...) override these where they differ. */
+a {
+    color: var(--primary-charcoal);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: color var(--transition-fast);
+}
+
+a:hover {
+    color: var(--primary-charcoal-dark);
+    text-decoration-thickness: 2px;
+}
+
+a:focus-visible {
+    outline: 2px solid var(--primary-charcoal-dark);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+.back-link {
+    display: inline-block;
+    margin-bottom: var(--space-lg);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
 /* ===== App Container ===== */
 .app-container {
     max-width: 480px;

@@ -15,6 +15,7 @@ import {
 import { trackFunnel } from '../utils/analytics';
 import { buildScopeDisclosure, sampleSizeBadge } from './ReportCopy';
 import ReportDashboard from './ReportDashboard';
+import { STICKY_CTA_PAGE_PADDING_CLASS } from './StickyCta';
 
 vi.mock('../services/autosafeApi', () => ({
   submitReportEmail: vi.fn().mockResolvedValue({ success: true }),
@@ -221,6 +222,15 @@ describe('ReportDashboard final layout', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('lets the email-report input row shrink inside its flex parent (768px overflow regression)', () => {
+    // SITE_SPEC QA F6: the "Send" row overflowed the page by 49px at 768px. jsdom does no layout,
+    // so the class contract is pinned here; the pixel check is e2e/consent-layout.spec.ts.
+    render(<ReportDashboard report={fixtureExactHigh} onReset={vi.fn()} />);
+    const row = within(screen.getByText('Email me this report').closest('form') as HTMLFormElement)
+      .getByPlaceholderText('your@email.com').parentElement!;
+    expect(row).toHaveClass('min-w-0', 'max-w-full', 'flex-grow');
+  });
+
   it('submits the email report but filters a retired results-page assignment from metadata', async () => {
     const user = userEvent.setup();
     localStorage.setItem(EXPERIMENTS_KEY, JSON.stringify({ results_page_v1: 'treatment' }));
@@ -248,5 +258,40 @@ describe('ReportDashboard final layout', () => {
     expect(eventNames).not.toContain('recommendation_viewed');
     expect(eventNames).not.toContain('motivator_card_viewed');
     expect(eventNames).not.toContain('secondary_cta_clicked');
+  });
+});
+
+describe('ReportDashboard component quotes and analytics', () => {
+  it('opens the garage modal pre-tagged with the chosen component and emits a plate-free event', async () => {
+    const user = userEvent.setup();
+    render(<ReportDashboard report={fixtureVehiclePrediction} onReset={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: /^Tyres/ }));
+    await user.click(screen.getByRole('button', { name: 'Get quotes for Tyres' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Get matched with a garage' });
+    expect(dialog).toBeInTheDocument();
+    expect(trackFunnelMock).toHaveBeenCalledWith('garage_modal_opened', {
+      trigger_source: 'component_row',
+      category: 'tyres',
+    });
+    expect(trackFunnelMock).toHaveBeenCalledWith('risk_category_expanded', { category: 'tyres', rank: 2 });
+    expect(JSON.stringify(trackFunnelMock.mock.calls)).not.toMatch(/AB12|postcode|token|%/i);
+  });
+
+  it('tags the hero garage button as source hero with a general category', async () => {
+    const user = userEvent.setup();
+    render(<ReportDashboard report={fixtureVehiclePrediction} onReset={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Find a local garage' }));
+    expect(trackFunnelMock).toHaveBeenCalledWith('garage_modal_opened', {
+      trigger_source: 'hero',
+      category: 'general',
+    });
+  });
+
+  it('reserves bottom space for the mobile sticky bar', () => {
+    const { container } = render(<ReportDashboard report={fixtureVehiclePrediction} onReset={vi.fn()} />);
+    const page = container.firstElementChild as HTMLElement;
+    expect(page.className).toContain(STICKY_CTA_PAGE_PADDING_CLASS);
   });
 });

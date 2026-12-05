@@ -1,11 +1,11 @@
 {% extends "seo_base.html" %}
 
 {% block title %}Will My Car Pass Its MOT? What the Data Can and Cannot Say | AutoSafe{% endblock %}
-{% block meta_description %}See recorded MOT details and a clearly scoped comparable-vehicle failure rate drawn from {{ "{:,}".format(dataset_total_tests) }} official DVSA test records. No diagnosis or individual outcome forecast.{% endblock %}
+{% block meta_description %}See recorded MOT details and a clearly labelled result: a model estimate from the vehicle's recorded MOT history, or a historical group comparison from {{ "{:,}".format(dataset_total_tests) }} recorded DVSA tests. Not an inspection or a pass guarantee.{% endblock %}
 {% block og_title %}Will My Car Pass Its MOT? Comparable-Vehicle Evidence{% endblock %}
-{% block og_description %}Recorded MOT details and comparable-vehicle failure rates from {{ "{:,}".format(dataset_total_tests) }} DVSA test records.{% endblock %}
+{% block og_description %}Recorded MOT details, a labelled model estimate or group comparison, and {{ "{:,}".format(dataset_total_tests) }} DVSA test records of context.{% endblock %}
 {% block twitter_title %}Will My Car Pass Its MOT? Comparable-Vehicle Evidence{% endblock %}
-{% block twitter_description %}Recorded MOT details and comparable-vehicle failure rates from official DVSA test records.{% endblock %}
+{% block twitter_description %}Recorded MOT details, a labelled model estimate or group comparison, and DVSA test records of context.{% endblock %}
 {% block canonical_url %}https://www.autosafe.one/will-my-car-pass-mot/{% endblock %}
 
 {% block structured_data %}
@@ -19,7 +19,7 @@
       "name": "Can data tell me whether my car will pass its MOT?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No aggregate dataset can determine the condition or next result of an individual car. AutoSafe shows recorded MOT details and the historical failure rate for the closest supported comparable-vehicle group."
+        "text": "No service can tell you for certain. AutoSafe shows recorded MOT details and a clearly labelled result: a model estimate based on the vehicle's recorded MOT history, or, when that is unavailable, the historical failure rate for the closest supported group of comparable vehicles. It is not an inspection, a diagnosis or a pass guarantee."
       }
     },
     {
@@ -27,7 +27,7 @@
       "name": "What is the dataset-wide reference failure rate?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Across the checked-in AutoSafe comparison artifact, {{ "{:,}".format(dataset_total_tests) }} recorded tests include {{ '%.1f'|format(dataset_reference_rate * 100) }}% failures. This is a dataset reference, not a result for a submitted vehicle."
+        "text": "Across the recorded DVSA dataset AutoSafe uses, {{ "{:,}".format(dataset_total_tests) }} recorded tests include {{ '%.1f'|format(dataset_reference_rate * 100) }}% failures. This is a dataset reference, not a result for a submitted vehicle."
       }
     },
     {
@@ -69,11 +69,11 @@
 
 <h1>Will My Car Pass Its MOT?</h1>
 
-<p class="lead">Only the test can answer that. AutoSafe gives you recorded MOT context and a historical comparison, with the evidence scope shown instead of disguising a group rate as a result for your car.</p>
+<p class="lead">Only the test can answer that. AutoSafe gives you recorded MOT details and a clearly labelled result, either a model estimate based on your car's recorded MOT history or a historical group comparison, so you can see what kind of evidence you are looking at.</p>
 
 <div class="cta-box" style="margin-top: 1rem;">
   <h3>View the recorded evidence</h3>
-  <p style="color: #a0a0a0; margin-bottom: 1rem;">Enter a registration to see the latest recorded details, mileage provenance, comparable-vehicle rate and available sample size.</p>
+  <p style="color: #a0a0a0; margin-bottom: 1rem;">Enter a registration to see the latest recorded details and a labelled model estimate or group comparison, with its scope and sample size where available.</p>
   <a href="/app">Enter Your Registration &rarr;</a>
 </div>
 
@@ -84,29 +84,31 @@
   </div>
   <div class="stat-highlight">
     <div class="big-number">{{ "{:,}".format(dataset_total_tests) }}</div>
-    <div class="label">Recorded tests in the comparison artifact</div>
+    <div class="label">Recorded DVSA tests in the dataset</div>
   </div>
 </div>
 
 <h2>What the report tells you</h2>
 
 <ul>
-  <li>The vehicle identity and latest MOT details returned by the configured vehicle-data source.</li>
-  <li>Whether mileage came from your entry, an observed MOT reading, an explicit age-based estimate, or was unavailable.</li>
-  <li>The historical failure rate for the closest supported cohort, plus the cohort scope and sample count.</li>
-  <li>Component patterns and indicative cost context only when all required component evidence is present.</li>
+  <li>The vehicle identity and latest MOT details held in DVSA vehicle records, where available.</li>
+  <li>Where the vehicle's recorded MOT history supports it, a <strong>model estimate</strong> of its chance of failing the next MOT, labelled as a model estimate.</li>
+  <li>When a model estimate is unavailable, a <strong>historical group comparison</strong>: the recorded failure rate for the closest supported group of comparable vehicles, with the group scope and sample count. If no matching group exists, a <strong>dataset reference</strong>, labelled as not matched to the vehicle.</li>
+  <li>Mileage only from recorded MOT odometer readings. Where no reading is recorded, the report says so.</li>
+  <li>Component patterns and indicative cost context only when the supporting evidence is present.</li>
 </ul>
 
 <h2>What it does not tell you</h2>
 
 <ul>
-  <li>It does not inspect or diagnose the submitted vehicle.</li>
-  <li>It does not calculate a pass probability, reliability score or next-MOT prediction.</li>
+  <li>It is not an inspection or a diagnosis of the submitted vehicle, and it is not a guarantee that the car will pass or fail.</li>
+  <li>A model estimate is a statistical output from recorded data. It does not describe the car's present condition.</li>
+  <li>A group comparison or dataset reference describes recorded tests of other vehicles, not this one.</li>
   <li>A component pattern does not establish that a fault exists on this car.</li>
-  <li>A lower group rate does not prove that this car is safe or roadworthy.</li>
+  <li>A lower estimate or group rate does not prove that this car is safe or roadworthy.</li>
 </ul>
 
-<h2>How the evidence ladder works</h2>
+<h2>How the group comparison is chosen</h2>
 
 <ol>
   <li><strong>Exact band:</strong> same model family, age band and available mileage band.</li>
@@ -115,10 +117,10 @@
   <li><strong>Dataset reference:</strong> {{ '%.1f'|format(dataset_reference_rate * 100) }}% only when no model cohort is available, labelled as not vehicle-matched.</li>
 </ol>
 
-<p>PostgreSQL and the SQLite fallback use the same sample-size-weighted cohort arithmetic. The report identifies which backing store answered so availability changes cannot masquerade as stronger evidence.</p>
+<p>Group rates are sample-size weighted. The report states which kind of evidence it used, so a less specific result is never presented as a more specific one.</p>
 
 {% if top_models %}
-<h2>Largest model cohorts in the current artifact</h2>
+<h2>Largest model groups in the recorded dataset</h2>
 
 <p>These are the model families with the largest test counts, not recommendations or condition assessments. Variant rows are included by the same model-family rule used by the report.</p>
 
@@ -158,7 +160,7 @@
 <p>For the authoritative MOT history and expiry information, use <a href="https://www.gov.uk/check-mot-history" rel="nofollow">GOV.UK's check MOT history service</a>. If you need to know the present condition of a vehicle, arrange a physical inspection with a qualified professional.</p>
 
 <div class="methodology">
-  <p><strong>Data methodology:</strong> the checked-in primary artifact contains {{ "{:,}".format(dataset_total_tests) }} aggregated DVSA MOT test records and {{ "{:,}".format(dataset_total_failures) }} recorded failures. Cohort rates are sample-size weighted. Unknown or unavailable evidence is labelled and is never converted to zero.</p>
+  <p><strong>Data methodology:</strong> the historical MOT dataset contains {{ "{:,}".format(dataset_total_tests) }} aggregated DVSA MOT test records and {{ "{:,}".format(dataset_total_failures) }} recorded failures. Cohort rates are sample-size weighted. Unknown or unavailable evidence is labelled and is never converted to zero.</p>
 </div>
 
 <div class="faq-section">
@@ -166,7 +168,7 @@
 
   <div class="faq-item">
     <h3>Can AutoSafe guarantee whether my car will pass?</h3>
-    <p>No. The comparison does not inspect the car and cannot determine its next MOT result.</p>
+    <p>No. A report does not inspect the car and cannot determine its next MOT result. It gives a labelled model estimate or group comparison for context.</p>
   </div>
 
   <div class="faq-item">

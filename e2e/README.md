@@ -24,7 +24,7 @@ links such as `/app/report/<token>` through `index.html`.
 - `helpers/mockApi.ts` — report, stats, and gated-response route helpers.
 - `helpers/consent.ts` — initializes the consent bootstrap state.
 - `helpers/network.ts` — blocks non-local requests.
-- `helpers/heroForm.ts` — stable registration and postcode field locators.
+- `helpers/heroForm.ts` — stable registration field locator.
 - `helpers/experiments.ts` — retains only the historical storage-key constant
   for migration tests. There is no active report-layout experiment and tests
   do not force `results_page_v1`.

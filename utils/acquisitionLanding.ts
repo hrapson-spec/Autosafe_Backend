@@ -13,6 +13,8 @@ declare global {
       getContext(): AcquisitionContext | null;
       isOff(): boolean;
       setOff(off: boolean): void;
+      /** Re-opens the measurement notice and switch (footer "Measurement choices"). */
+      openControl?(): void;
     };
   }
 }

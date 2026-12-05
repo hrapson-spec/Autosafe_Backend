@@ -1,5 +1,5 @@
 /**
- * Locators for HeroForm's two fields (components/HeroForm.tsx).
+ * Locator for HeroForm's registration field (components/HeroForm.tsx).
  *
  * Deliberately NOT page.getByLabel(...): HeroForm.tsx passes the
  * registration Input both a visible `label` ("Registration Number") *and*
@@ -26,17 +26,12 @@
  *
  * Locating by id sidesteps the accessible-name discrepancy entirely and is
  * exactly the stable contract HeroForm.tsx itself assigns
- * (`<Input id="registration" .../>` / `<Input id="postcode" .../>`); the
- * postcode field has no such aria-label override and would resolve fine
- * via getByLabel too, but both fields use the same id-based strategy here
- * for consistency.
+ * (`<Input id="registration" .../>`). The postcode field was removed from the
+ * lookup card (SITE_SPEC_20261205 R1); postcode is now collected in the garage
+ * modal only.
  */
 import type { Locator, Page } from '@playwright/test';
 
 export function registrationInput(page: Page): Locator {
   return page.locator('#registration');
-}
-
-export function postcodeInput(page: Page): Locator {
-  return page.locator('#postcode');
 }

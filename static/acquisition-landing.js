@@ -134,15 +134,45 @@
     // external/direct navigation can start a new observation.
     renderControl();
   }
+  // The notice is slim and dismissible (OA/R8). Dismissal is held in memory for
+  // this page view only: no new storage key, no identifier, nothing sent (LIA
+  // sections 1 and 6 list the only storage this script may use). Every footer
+  // carries a "Measurement choices" link that re-opens the switch as a panel.
+  var dismissed = false;
+  var panelOpen = false;
+  var STYLE_ID = 'autosafe-measurement-style';
+  var BAR_CSS = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 12px;padding:4px 10px;'
+    + 'background:#f1f5f9;border-bottom:1px solid #e2e8f0;color:#334155;font:12.5px/1.35 system-ui,-apple-system,sans-serif;text-align:center';
+  var PANEL_CSS = 'position:fixed;left:12px;bottom:calc(12px + var(--consent-h,0px));right:12px;max-width:420px;box-sizing:border-box;z-index:10000;'
+    + 'display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 14px;background:#fff;color:#1e293b;'
+    + 'border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.18);font:14px/1.45 system-ui,-apple-system,sans-serif;text-align:left';
+  function ensureStyle() {
+    if (document.getElementById(STYLE_ID)) return;
+    var style = document.createElement('style'); style.id = STYLE_ID;
+    // The cookie banner publishes its occupied height as --consent-h on <html>; the panel
+    // sits above it so both sets of controls stay usable. From 900px the banner is a
+    // bottom-right toast that cannot meet this left-anchored panel, so no lift there.
+    style.textContent = '@media (min-width:900px){#autosafe-measurement-control{--consent-h:0px}}'
+      + '#autosafe-measurement-control a{color:#1e293b;text-decoration:underline;text-underline-offset:2px}'
+      + '#autosafe-measurement-control a:hover{color:#000}'
+      + '#autosafe-measurement-control button{font:inherit;min-height:26px;padding:1px 10px;border:1px solid #64748b;border-radius:6px;background:#fff;color:#1e293b;cursor:pointer}'
+      + '#autosafe-measurement-control button:hover:not(:disabled){background:#e2e8f0}'
+      + '#autosafe-measurement-control button:disabled{cursor:default;opacity:.7}'
+      + '#autosafe-measurement-control button.as-m-close{border-color:transparent;background:transparent;color:#475569}'
+      + '#autosafe-measurement-control a:focus-visible,#autosafe-measurement-control button:focus-visible{outline:2px solid #1e293b;outline-offset:2px}';
+    document.head.appendChild(style);
+  }
   function renderControl() {
     if (!ENABLED) return;
     var bar = document.getElementById('autosafe-measurement-control');
+    if (dismissed && !panelOpen) { if (bar) bar.remove(); notify(); return; }
+    ensureStyle();
     if (!bar) {
       bar = document.createElement('aside'); bar.id = 'autosafe-measurement-control';
       bar.setAttribute('aria-label','Website measurement');
-      bar.style.cssText = 'padding:12px 16px;background:#f1f5f9;color:#334155;font:14px/1.5 system-ui;text-align:center';
       document.body.prepend(bar);
     }
+    bar.style.cssText = panelOpen ? PANEL_CSS : BAR_CSS;
     var off = objection();
     bar.replaceChildren();
     var text = document.createElement('span');
@@ -154,12 +184,34 @@
       : 'We measure how these pages and the check tool work for up to 30 minutes. ';
     var link = document.createElement('a'); link.href='/privacy#website-measurement'; link.textContent='How it works';
     var button = document.createElement('button'); button.type='button';
-    button.textContent = gpc() ? 'Measurement off (GPC)' : off ? 'Measurement off — turn on' : 'Turn measurement off';
-    button.disabled=gpc(); button.style.cssText='margin:8px;padding:8px 12px;border:1px solid #64748b;border-radius:6px;cursor:pointer';
+    button.textContent = gpc() ? 'Measurement off (GPC)' : off ? 'Measurement off \u2014 turn on' : 'Turn measurement off';
+    button.disabled=gpc();
     button.onclick=function(){setOff(!off);};
-    bar.append(text,link,button);
+    var close = document.createElement('button'); close.type='button'; close.className='as-m-close';
+    close.setAttribute('aria-label', panelOpen ? 'Close measurement choices' : 'Dismiss measurement notice');
+    close.textContent = panelOpen ? 'Close' : '\u00d7';
+    close.onclick=function(){ if (!panelOpen) dismissed = true; panelOpen = false; renderControl(); };
+    bar.append(text,link,button,close);
+    notify();
   }
-  window.autosafeMeasurement = {getContext:getContext, isOff:objection, setOff:setOff};
+  // Lets the cookie banner re-position itself below this notice on short screens.
+  function notify() { try { window.dispatchEvent(new Event('autosafe-measurement-render')); } catch (_) {} }
+  function openControl() {
+    panelOpen = true;
+    renderControl();
+    var el = document.getElementById('autosafe-measurement-control');
+    var first = el && el.querySelector('button:not(:disabled), a');
+    if (first && first.focus) first.focus();
+  }
+  document.addEventListener('click', function (event) {
+    var t = event.target;
+    var a = t && t.closest ? t.closest('a[data-measurement-choices]') : null;
+    if (a && ENABLED) { event.preventDefault(); openControl(); }
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && panelOpen) { panelOpen = false; renderControl(); }
+  });
+  window.autosafeMeasurement = {getContext:getContext, isOff:objection, setOff:setOff, openControl:openControl};
   try { begin(); } catch (_) { clear(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',renderControl);
   else renderControl();

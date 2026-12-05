@@ -187,7 +187,7 @@ const MotReminderCapture: React.FC<MotReminderCaptureProps> = ({
             <Clock className={`w-4 h-4 ${config.iconColor}`} />
             <span className="text-sm text-slate-700 font-medium">{config.ctaLabel}</span>
           </div>
-          <div className="flex gap-2 w-full sm:w-auto flex-grow">
+          <div className="flex gap-2 w-full min-w-0 max-w-full sm:w-auto flex-grow">
             <input
               type="email"
               placeholder="your@email.com"
@@ -212,7 +212,7 @@ const MotReminderCapture: React.FC<MotReminderCaptureProps> = ({
         )}
         <p className="text-[11px] text-slate-400 mt-2">
           Confirmation now. Reminder 4 weeks before your MOT due date. Unsubscribe any time.{' '}
-          <a href="/app/privacy" className="underline hover:text-slate-500">Privacy</a>
+          <a href="/privacy" className="underline hover:text-slate-500">Privacy</a>
         </p>
       </div>
     );
@@ -272,7 +272,7 @@ const MotReminderCapture: React.FC<MotReminderCaptureProps> = ({
 
       <p className="text-[11px] text-slate-400 mt-3">
         Confirmation now. Reminder 4 weeks before your MOT due date. Unsubscribe any time.{' '}
-        <a href="/app/privacy" className="underline hover:text-slate-500">Privacy</a>
+        <a href="/privacy" className="underline hover:text-slate-500">Privacy</a>
       </p>
     </div>
   );

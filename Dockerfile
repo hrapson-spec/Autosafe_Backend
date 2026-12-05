@@ -30,6 +30,9 @@ COPY components/ ./components/
 COPY services/ ./services/
 COPY utils/ ./utils/
 COPY hooks/ ./hooks/
+# components/ExampleReport.tsx imports ../fixtures/exampleReport (guarded by
+# tests/test_dockerfile_frontend_context.py).
+COPY fixtures/ ./fixtures/
 COPY public/ ./public/
 
 RUN npm run build
