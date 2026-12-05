@@ -60,39 +60,62 @@ _READ_RESULT_TYPE = "READ"
 # Defect text -> component key (conservative keyword mapper)
 # ---------------------------------------------------------------------------
 
+# Texts about the emissions test (exhaust gas content, smoke, the engine
+# malfunction indicator lamp, catalytic converter) belong to no report
+# component: they are unmapped whatever other words they contain.
+_NO_COMPONENT = re.compile(
+    r"emissions?|carbon monoxide|hydrocarbons?|\bco content\b|\blambda\b|smoke|"
+    r"particulates?|\bdpf\b|\bmil\b|malfunction indicator|\bobd\b|opacity|"
+    r"catalytic|adblue"
+)
+
 # Phrases removed before matching, so they cannot create a false hit:
 #  - "brake/stop lamp|light" is a lamp, not a brake item;
 #  - "<x> warning lamp|light|indicator" says nothing about lamps themselves
 #    (ABS / tyre pressure / steering warning lamps are classified by the
-#    other words in the text, or not at all).
+#    other words in the text, or not at all). "Hazard warning lamp" is the
+#    exception: that phrase names a lamp circuit;
+#  - "<pressure|fuel|oil|...> indicator" is a dashboard gauge, not a lamp.
 _STRIP_PATTERNS = [
     re.compile(r"\b(?:brake|stop)\s+(?:lamps?|lights?)\b"),
-    re.compile(r"\bwarning\s+(?:lamps?|lights?|indicators?)\b"),
+    re.compile(r"(?<!hazard )\bwarning\s+(?:lamps?|lights?|indicators?)\b"),
+    re.compile(r"\b(?:pressure|monitoring|fuel|oil|temperature|service)\s+indicators?\b"),
 ]
 _BRAKE_LAMP = re.compile(r"\b(?:brake|stop)\s+(?:lamps?|lights?)\b")
 
 # Strong keywords: one component only -> mapped. Weak keywords are used only
 # when there is no strong hit. Two different components at the same strength
-# -> unmapped (conservative).
+# -> unmapped (conservative). Bare "light", "lamp", "strut", "spring" and
+# "wheel" are deliberately NOT keywords: they occur in unrelated defects
+# ("light surface corrosion", "tailgate gas strut", "spring washer").
+_LAMP_NOUN = r"(?:lamps?|lights?|lens(?:es)?)"
 _STRONG: Dict[str, "re.Pattern[str]"] = {
     "brakes": re.compile(
-        r"brak(?:e|es|ing)|\babs\b|caliper|master cylinder|brake servo|\bservo\b"
+        r"brak(?:e|es|ing)|\babs\b|caliper|brake servo|\bservo\b"
     ),
     "suspension": re.compile(
-        r"suspension|shock absorber|\bdampers?\b|coil spring|leaf spring|anti-?roll|"
-        r"stabili[sz]er|drop link|wishbone|\bstruts?\b|\bspring\b"
+        r"suspension|shock ?absorbers?|\bdampers?\b|coil springs?|road springs?|"
+        r"leaf springs?|anti-?roll|stabili[sz]er|drop link|wishbone|"
+        r"(?:mc ?pherson|macpherson)\s+struts?|"
+        r"(?:upper|lower|control|trailing|radius)\s+arms?"
     ),
-    "tyres": re.compile(r"\btyres?\b|\btires?\b|\btread\b"),
+    "tyres": re.compile(r"\btyres?\b|\btires?\b|tyre tread|tread depth"),
     "steering": re.compile(
-        r"steering|track rod|tie rod|power steering|\bsteering rack\b"
+        r"steering|track rod|tie rod|power steering"
     ),
     "visibility": re.compile(
-        r"windscreen|windshield|wipers?\b|washers?\b|\bmirrors?\b|view of the road|"
+        r"windscreen|windshield|wipers?\b|windscreen wash|screen ?wash|"
+        r"washer (?:bottle|jets?|pump|system)|\bmirrors?\b|view of the road|"
         r"driver'?s? view"
     ),
     "lamps": re.compile(
-        r"\blamps?\b|\blights?\b|headlamp|headlight|reflectors?\b|\bbulbs?\b|"
-        r"indicators?\b|hazard|fog\b|number plate lamp"
+        r"head ?" + _LAMP_NOUN + r"|"
+        r"\b(?:tail|stop|brake|fog|side|rear|reversing|reverse|position|marker|"
+        r"number ?plate|registration ?plate|plate|daytime running|running|cornering)\s+"
+        + _LAMP_NOUN + r"|"
+        r"\bsidelights?\b|\b(?:dipped|main) beam|"
+        r"hazard\s+(?:warning\s+)?" + _LAMP_NOUN + r"|"
+        r"\bindicators?\b|\bflashers?\b|reflectors?\b|\bbulbs?\b"
     ),
     "body": re.compile(
         r"exhaust|sub-?frame|chassis|\bbumper\b|\bsill\b|\bbonnet\b|bodywork|"
@@ -100,9 +123,8 @@ _STRONG: Dict[str, "re.Pattern[str]"] = {
     ),
 }
 _WEAK: Dict[str, "re.Pattern[str]"] = {
-    "suspension": re.compile(r"ball joint|\bbush(?:es)?\b|\bbushing\b|\blink\b"),
+    "suspension": re.compile(r"ball joints?|\bbush(?:es)?\b|\bbushing\b"),
     "body": re.compile(r"corrod|corrosion|\brust"),
-    "tyres": re.compile(r"\bwheels?\b"),
 }
 
 
@@ -118,6 +140,8 @@ def map_defect_to_component(text: Optional[str]) -> Optional[str]:
     if not text or not isinstance(text, str):
         return None
     lowered = _normalise_text(text)
+    if _NO_COMPONENT.search(lowered):
+        return None
     # A brake/stop lamp is a lamp item.
     brake_lamp = bool(_BRAKE_LAMP.search(lowered))
     cleaned = lowered

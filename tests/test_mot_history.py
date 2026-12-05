@@ -88,6 +88,75 @@ class TestMapper(unittest.TestCase):
         for text, expected in cases.items():
             self.assertEqual(mot_history.map_defect_to_component(text), expected, text)
 
+    def test_reviewed_false_matches_are_unmapped(self):
+        # Verified false matches of the earlier mapper (bare light/strut/CO).
+        self.assertEqual(
+            mot_history.map_defect_to_component("Underside has light surface corrosion"), "body"
+        )
+        self.assertIsNone(
+            mot_history.map_defect_to_component(
+                "Exhaust emissions carbon monoxide content exceeds the manufacturer's specified limit"
+            )
+        )
+        self.assertIsNone(mot_history.map_defect_to_component("Tailgate gas struts weak"))
+        self.assertIsNone(mot_history.map_defect_to_component("Spring washer missing from seat mounting"))
+        self.assertIsNone(mot_history.map_defect_to_component("Wheel nut missing"))
+        self.assertIsNone(mot_history.map_defect_to_component("Light fitting inside cabin loose"))
+
+    def test_realistic_dvsa_strings_across_seven_categories(self):
+        cases = [
+            # brakes
+            ("Nearside Rear Brake disc worn, pitted or scored, but not seriously weakened (1.1.14 (b) (i))", "brakes"),
+            ("Brake hose slightly deteriorated", "brakes"),
+            ("ABS warning lamp indicates a fault", "brakes"),
+            ("Parking brake binding", "brakes"),
+            # suspension
+            ("Offside Front Suspension arm ball joint has slight play (2.4.A.1)", "suspension"),
+            ("Nearside Rear Coil spring corroded but not seriously weakened", "suspension"),
+            ("Anti-roll bar linkage ball joint dust cover deteriorated", "suspension"),
+            ("Nearside Front Suspension strut leaking oil", "suspension"),
+            ("Offside Rear Shock absorber has a slight oil leak", "suspension"),
+            ("Road spring fractured", "suspension"),
+            # tyres
+            ("Nearside Front Tyre has a cut in the sidewall (5.2.3 (b))", "tyres"),
+            ("Offside Rear Tyre tread depth approaching the legal limit", "tyres"),
+            ("Tyre pressure monitoring system warning light on", "tyres"),
+            # steering
+            ("Steering linkage ball joint dust cover deteriorated", "steering"),
+            ("Power steering fluid level low", "steering"),
+            ("Offside Front Track rod end has slight play", "steering"),
+            # visibility
+            ("Windscreen wiper blade deteriorated", "visibility"),
+            ("Windscreen washer bottle empty or washers not working", "visibility"),
+            ("Nearside door mirror cracked", "visibility"),
+            # lamps
+            ("Nearside Headlamp lens cracked but not affecting the beam", "lamps"),
+            ("Offside Rear Brake lamp not working", "lamps"),
+            ("Registration plate lamp inoperative", "lamps"),
+            ("Offside Front Direction indicator lens cracked", "lamps"),
+            ("Nearside Fog lamp bulb blown", "lamps"),
+            ("Hazard warning lamps not working", "lamps"),
+            # body
+            ("Exhaust system has a minor leak of exhaust gases", "body"),
+            ("Offside Sill has some corrosion", "body"),
+            ("Front bumper insecure but not likely to cause injury", "body"),
+            ("Seat belt webbing frayed", "body"),
+            # negatives: must stay unmapped
+            ("Exhaust smoke excessive", None),
+            ("Malfunction indicator lamp inoperative", None),
+            ("Catalytic converter missing", None),
+            ("Oil leak, not excessive", None),
+            ("Boot lid release not working", None),
+            ("Engine mount light play", None),
+            ("Tyre near the brake pipe", None),
+            ("Clutch slave cylinder leaking", None),
+            ("Wheel bearing noisy", None),
+            ("Horn not working", None),
+        ]
+        self.assertGreaterEqual(len(cases), 20)
+        for text, expected in cases:
+            self.assertEqual(mot_history.map_defect_to_component(text), expected, text)
+
     def test_brake_lamp_is_a_lamp_not_a_brake(self):
         self.assertEqual(mot_history.map_defect_to_component("Brake lamp not working"), "lamps")
         self.assertEqual(mot_history.map_defect_to_component("Stop light inoperative"), "lamps")
@@ -502,6 +571,48 @@ class RouteCase(unittest.TestCase):
         for item in body["components"].get("items") or []:
             self.assertIsNone(item["recent_advisories"])
             self.assertIsNone(item["failed_before"])
+
+    def _assert_history_enrichment_dropped(self, body):
+        """The report is still served; history/evidence are absent, not partial."""
+        self.assertIsNone(body["mot_history"])
+        self.assertEqual(body["result_kind"], "vehicle_prediction")
+        for item in body["components"]["items"]:
+            self.assertIsNone(item["recent_advisories"])
+            self.assertIsNone(item["failed_before"])
+            self.assertIsNone(item["typical_cost_gbp"])
+
+    def test_lone_surrogate_defect_text_does_not_turn_the_report_into_a_500(self):
+        history = _history([
+            _test("2025-03-01", 41000, defects=[_d("Brake pad worn \ud800 (lone surrogate)")]),
+        ])
+        with patch("report_routes.get_dvsa_client", return_value=_fake_client(history)), \
+             self.assertLogs("report_routes", level="WARNING") as logs:
+            resp = self._post()
+        self.assertEqual(resp.status_code, 200, resp.text[:200])
+        self.save.assert_called_once()
+        self._assert_history_enrichment_dropped(resp.json())
+        joined = "\n".join(logs.output)
+        self.assertIn("mot_history_enrichment outcome=dropped", joined)
+        self.assertNotIn(VRM, joined)
+        self.assertNotIn("Brake pad", joined)
+
+    def test_forced_enrichment_exception_keeps_the_report_and_logs_type_only(self):
+        with patch("report_routes.mot_history.build_mot_history", side_effect=ValueError(f"boom {VRM} SECRETTEXT")), \
+             self.assertLogs("report_routes", level="WARNING") as logs:
+            resp = self._post()
+        self.assertEqual(resp.status_code, 200, resp.text[:200])
+        self._assert_history_enrichment_dropped(resp.json())
+        joined = "\n".join(logs.output)
+        self.assertIn("ValueError", joined)
+        self.assertNotIn(VRM, joined)
+        self.assertNotIn("SECRETTEXT", joined)
+
+    def test_forced_enrich_components_exception_also_drops_history(self):
+        with patch("report_routes.mot_history.enrich_components", side_effect=RuntimeError("x")), \
+             self.assertLogs("report_routes", level="WARNING"):
+            resp = self._post()
+        self.assertEqual(resp.status_code, 200, resp.text[:200])
+        self._assert_history_enrichment_dropped(resp.json())
 
     def test_privacy_no_new_identifiers_and_no_plate_in_logs(self):
         history = _route_history()
