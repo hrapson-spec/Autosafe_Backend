@@ -126,6 +126,96 @@ for (const viewport of [
   });
 }
 
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 632, height: 655 },
+]) {
+  test.describe(`A5 sticky CTA vs consent banner at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('the bar sits directly above the banner while it shows, never covers "before test day.", and returns to the bottom after a choice', async ({ page }) => {
+      await mockGetReport(page, TOKEN, fixtureVehiclePrediction, 200);
+      await page.goto(`/app/report/${TOKEN}`);
+      await expect(page.getByTestId('vehicle-prediction-result')).toBeVisible();
+      await expect(page.locator('#consent-banner')).toBeVisible();
+      await page.waitForTimeout(600); // page fade-in
+      for (const name of [/^Brakes/, /^Tyres/, /^Suspension/]) {
+        await page.getByRole('button', { name }).click();
+      }
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const bar = page.getByTestId('sticky-cta');
+      const rect = (sel: string) =>
+        page.evaluate((s) => {
+          const r = document.querySelector(s)!.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom };
+        }, sel);
+      const lastLine = page.getByText(/before test day\./);
+      const vh = viewport.height;
+
+      // Hidden (actions still on screen): the bar is fully below the viewport, so it never peeks above the banner.
+      await expect(bar).toHaveAttribute('aria-hidden', 'true');
+      await expect.poll(async () => (await rect('[data-testid="sticky-cta"]')).top).toBeGreaterThanOrEqual(vh - 0.5);
+
+      // Scroll until the primary actions are above the viewport: the bar shows.
+      const actionsBottom = await page.evaluate(() => {
+        const a = Array.from(document.querySelectorAll('button')).find((b) => /Set an MOT reminder/.test(b.textContent ?? ''))!
+          .parentElement!.parentElement!;
+        return a.getBoundingClientRect().bottom + window.scrollY;
+      });
+      await page.evaluate((y) => window.scrollTo(0, y), actionsBottom + 40);
+      await expect(bar).toHaveAttribute('aria-hidden', 'false');
+      await expect
+        .poll(async () => (await rect('[data-testid="sticky-cta"]')).bottom, { message: 'bar finishes its slide-in' })
+        .toBeLessThanOrEqual(vh + 1);
+
+      const h = parseFloat(await page.evaluate(() => document.documentElement.style.getPropertyValue('--consent-h')));
+      const banner = await rect('#consent-banner');
+      const barRect = await rect('[data-testid="sticky-cta"]');
+      if (h > 0) {
+        // Banner at the bottom (390x844): the bar is lifted by exactly the banner height and touches it.
+        expect(banner.bottom).toBeGreaterThanOrEqual(vh - 0.5);
+        expect(barRect.bottom).toBeLessThanOrEqual(banner.top + 0.5);
+        expect(barRect.bottom).toBeGreaterThan(banner.top - 2);
+      } else {
+        // Banner at the top (short viewport, 632x655): no reservation, bar stays on the bottom edge.
+        expect(banner.bottom).toBeLessThan(vh / 2);
+        expect(barRect.bottom).toBeGreaterThan(vh - 2);
+        expect(barRect.top).toBeGreaterThanOrEqual(banner.bottom);
+      }
+      // The bar's button is reachable (not under the banner).
+      const reachable = await bar.getByRole('button').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return !!t && (t === el || el.contains(t));
+      });
+      expect(reachable).toBe(true);
+
+      // "before test day." is never under the bar or the banner whenever the bar is showing.
+      const max = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+      for (let y = Math.ceil(actionsBottom + 1); y <= max; y += 120) {
+        await page.evaluate((to) => window.scrollTo(0, to), y);
+        await page.waitForTimeout(350);
+        if ((await bar.getAttribute('aria-hidden')) !== 'false') continue;
+        const line = await lastLine.boundingBox();
+        if (!line) continue;
+        const b = await rect('[data-testid="sticky-cta"]');
+        const bn = await rect('#consent-banner');
+        expect(line.y + line.height <= b.top || line.y >= b.bottom).toBe(true);
+        expect(line.y + line.height <= bn.top || line.y >= bn.bottom).toBe(true);
+      }
+
+      // An explicit choice drops the bar to the bottom edge.
+      await page.evaluate((y) => window.scrollTo(0, y), actionsBottom + 40);
+      await page.getByRole('button', { name: 'Decline' }).click();
+      await expect(page.locator('#consent-banner')).toHaveCount(0);
+      await expect(bar).toHaveAttribute('aria-hidden', 'false');
+      await expect
+        .poll(async () => Math.abs((await rect('[data-testid="sticky-cta"]')).bottom - vh))
+        .toBeLessThan(1.5);
+    });
+  });
+}
+
 test.describe('A4 reminder form at 768x1024', () => {
   test.use({ viewport: { width: 768, height: 1024 } });
 
