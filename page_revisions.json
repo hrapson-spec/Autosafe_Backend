@@ -252,13 +252,13 @@
       }
     },
     "static/privacy.html": {
-      "sha256": "b144d6e26c5729795fb49b01886e6ad23b684a20c2aa1a0ae2203ed819bde73b",
+      "sha256": "28fb9735d3297ce19e5e6535715f76567e5c371cbd394a4f6d1a28bf4dfd44c5",
       "significant_revision": "2026-12-05",
-      "reason": "WP3: measurement-choices text updated (footer link, dismissible notice)",
+      "reason": "Privacy notice: contact centralised, measurement notice dismissal and form convenience storage disclosed",
       "last_change": {
         "date": "2026-12-05",
         "significant": true,
-        "reason": "WP3: measurement-choices text updated (footer link, dismissible notice)"
+        "reason": "Privacy notice: contact centralised, measurement notice dismissal and form convenience storage disclosed"
       }
     },
     "static/guides/mot-checklist.html": {
