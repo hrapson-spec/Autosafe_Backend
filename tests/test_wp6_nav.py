@@ -209,6 +209,7 @@ def test_anchor_jumps_clear_the_sticky_header_on_every_surface():
     Both the SPA stylesheet and the shared static/SEO stylesheet carry the same scroll-padding."""
     spa = read("styles.css")
     chrome = read("static/site-chrome.css")
-    pad = re.compile(r"html\s*\{\s*scroll-padding-top:\s*(\d+)px;\s*\}")
+    # QA F3: the fixed cookie bar needs the matching bottom offset (--consent-h, 0 once a choice is made).
+    pad = re.compile(r"html\s*\{\s*scroll-padding-top:\s*(\d+)px;\s*scroll-padding-bottom:\s*var\(--consent-h,\s*0px\);\s*\}")
     assert pad.search(spa) and pad.search(chrome)
     assert pad.search(spa).group(1) == pad.search(chrome).group(1) == "69"  # 61px header + 8px

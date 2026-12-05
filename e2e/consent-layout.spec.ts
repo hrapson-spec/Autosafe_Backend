@@ -7,8 +7,8 @@
  */
 import { test, expect } from './helpers/setup';
 import { registrationInput } from './helpers/heroForm';
-import { mockGetReport } from './helpers/mockApi';
-import { fixtureVehiclePrediction } from '../fixtures/reportResponses';
+import { mockCreateReport, mockGetReport } from './helpers/mockApi';
+import { fixtureErrorEnvelopes, fixtureVehiclePrediction } from '../fixtures/reportResponses';
 import type { Page } from '@playwright/test';
 
 const TOKEN = fixtureVehiclePrediction.report_token as string;
@@ -296,3 +296,140 @@ test.describe('B2 anchor jumps land below the sticky header', () => {
     }
   });
 });
+
+/** Wait for every finite CSS transition/animation to finish (infinite spinners are not geometry). */
+async function settled(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
+}
+
+// QA F1: on common short phones the first-visit stack (measurement notice + sticky header + hero + cookie
+// banner) left "Check this car" under the banner. Geometry from bounding boxes and elementFromPoint.
+test.describe('F1 short phones: first visit, the homepage actions sit above the banner', () => {
+  const viewports = [
+    { width: 360, height: 640 },
+    { width: 375, height: 667 },
+    { width: 390, height: 664 },
+    { width: 414, height: 736 },
+    { width: 390, height: 844 },
+  ];
+  for (const viewport of viewports) {
+    for (const notice of ['open', 'dismissed'] as const) {
+      test.describe(`${viewport.width}x${viewport.height}, measurement notice ${notice}`, () => {
+        test.use({ viewport });
+
+        test('registration input, Check This Car and Try an example car are fully visible and uncovered; header and Accept/Decline reachable', async ({ page }) => {
+          await page.goto('/app');
+          await expect(page.locator('#consent-banner')).toBeVisible();
+          const panel = page.locator('#autosafe-measurement-control');
+          await expect(panel).toBeVisible();
+          if (notice === 'dismissed') {
+            await panel.locator('.as-m-close').click();
+            await expect(panel).toBeHidden();
+          }
+          await settled(page);
+          expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+          const geometry = await page.evaluate(() => {
+            const bannerTop = document.getElementById('consent-banner')!.getBoundingClientRect().top;
+            const header = document.querySelector('header')!.getBoundingClientRect();
+            const rects = (el: Element) => {
+              const r = el.getBoundingClientRect();
+              const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+              return { top: r.top, bottom: r.bottom, covered: !(t && (t === el || el.contains(t))) };
+            };
+            const byText = (sel: string, re: RegExp) =>
+              Array.from(document.querySelectorAll(sel)).find((e) => re.test(e.textContent ?? ''))!;
+            return {
+              bannerTop,
+              headerBottom: header.bottom,
+              headerTop: header.top,
+              reg: rects(document.getElementById('registration')!),
+              check: rects(byText('button', /check this car/i)),
+              example: rects(byText('a', /try an example car/i)),
+              accept: rects(document.getElementById('consent-accept')!),
+              decline: rects(document.getElementById('consent-decline')!),
+              menu: rects(byText('button', /^\s*menu/i)),
+            };
+          });
+          for (const key of ['reg', 'check', 'example'] as const) {
+            expect(geometry[key].covered, `${key} covered`).toBe(false);
+            expect(geometry[key].bottom, `${key} above the banner`).toBeLessThanOrEqual(geometry.bannerTop);
+            expect(geometry[key].top, `${key} below the sticky header`).toBeGreaterThanOrEqual(geometry.headerBottom);
+          }
+          expect(geometry.headerTop).toBeGreaterThanOrEqual(0);
+          for (const key of ['accept', 'decline', 'menu'] as const) expect(geometry[key].covered, `${key} covered`).toBe(false);
+
+          const menu = page.getByRole('button', { name: 'Menu' });
+          await menu.click();
+          await expect(menu).toHaveAttribute('aria-expanded', 'true');
+
+          // Nothing is permanently unreachable: scrolled to the end, the last footer link is clear of the banner.
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          const clear = await page.evaluate(() => {
+            const links = Array.from(document.querySelectorAll('footer a, footer button')).filter((e) => e.getBoundingClientRect().height > 0);
+            const last = Math.max(...links.map((e) => e.getBoundingClientRect().bottom));
+            return last <= document.getElementById('consent-banner')!.getBoundingClientRect().top + 0.5;
+          });
+          expect(clear).toBe(true);
+          // Showing the banner stored nothing.
+          expect(await page.evaluate(() => window.localStorage.getItem('autosafe_consent'))).toBeNull();
+        });
+      });
+    }
+  }
+});
+
+// QA F3: focus and anchor jumps keep clear of the fixed banner; the offset follows --consent-h.
+test.describe('F3 scroll-padding-bottom follows the banner height', () => {
+  test.use({ viewport: { width: 390, height: 664 } });
+
+  test('equals --consent-h while the banner shows and is 0 after a choice', async ({ page }) => {
+    await page.goto('/app');
+    await expect(page.locator('#consent-banner')).toBeVisible();
+    await settled(page);
+    const read = () =>
+      page.evaluate(() => ({
+        pad: getComputedStyle(document.documentElement).scrollPaddingBottom,
+        h: document.documentElement.style.getPropertyValue('--consent-h'),
+      }));
+    const shown = await read();
+    expect(parseFloat(shown.h)).toBeGreaterThan(20);
+    expect(shown.pad).toBe(shown.h);
+    await page.getByRole('button', { name: 'Decline' }).click();
+    await expect(page.locator('#consent-banner')).toHaveCount(0);
+    expect((await read()).pad).toMatch(/^(0px|auto)$/);
+  });
+});
+
+// QA F2: the lookup-error toast is lifted by the banner height, so none of it sits under the banner.
+for (const viewport of [
+  { width: 375, height: 667 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`F2 lookup-error toast at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('sits entirely above the cookie banner', async ({ page }) => {
+      await mockCreateReport(page, fixtureErrorEnvelopes.vehicle_not_found, 404);
+      await page.goto('/app');
+      await expect(page.locator('#consent-banner')).toBeVisible();
+      await registrationInput(page).fill('AB12CDE');
+      await page.getByRole('button', { name: /check this car/i }).click();
+      const toast = page.getByRole('alert');
+      await expect(toast).toBeVisible();
+      await settled(page);
+      const g = await page.evaluate(() => ({
+        toastBottom: document.querySelector('[role="alert"]')!.getBoundingClientRect().bottom,
+        bannerTop: document.getElementById('consent-banner')!.getBoundingClientRect().top,
+      }));
+      expect(g.toastBottom).toBeLessThanOrEqual(g.bannerTop);
+    });
+  });
+}
