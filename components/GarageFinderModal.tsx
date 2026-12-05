@@ -188,7 +188,12 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
     if (!isOpen) return;
     triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const timer = setTimeout(() => {
-      (emailInputRef.current ?? dialogRef.current)?.focus();
+      // Never take focus from a field the user is already in: if focus has
+      // moved inside the dialog (to anything but the dialog itself), keep it.
+      const root = dialogRef.current;
+      const active = document.activeElement;
+      if (root && active && active !== root && root.contains(active)) return;
+      (emailInputRef.current ?? root)?.focus();
     }, 100);
     return () => {
       clearTimeout(timer);
