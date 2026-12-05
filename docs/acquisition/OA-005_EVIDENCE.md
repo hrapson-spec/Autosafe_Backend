@@ -300,5 +300,5 @@ with `entry_mode` reported; a client may post `internal_test` (excluded from the
 None blocking. Items for the lead: judgement calls 1 and 4 above (accepted in D-006); the paid-search limitation
 (resolved for tagged clicks by D-006; untagged paid traffic still looks organic); and the pre-existing, separate
 client storage that D-005's "no web storage" does not cover but a privacy review may want to see:
-`sessionStorage` (`autosafe_pending_registration`, the SEO registration-form handoff) and
+`sessionStorage` (`autosafe_pending_registration`, the SEO registration-form handoff; from 2026-12-05 also `autosafe_pending_autosubmit`, a one-shot "1" flag, and `autosafe_postcode`, the garage-form postcode for the tab, both disclosed in the privacy notice) and
 `localStorage` (`autosafe_consent`, the Ads consent choice). Neither was changed.
