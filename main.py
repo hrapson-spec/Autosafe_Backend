@@ -369,6 +369,15 @@ app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_dispatcher)
 from acquisition_routes import register_acquisition_routes
 register_acquisition_routes(app, limiter)
 
+# B2B landing page (/business) and enquiry endpoint (SITE_SPEC_20261205 WP8, R13).
+from b2b_enquiries import register_b2b_routes
+register_b2b_routes(app, limiter)
+
+
+@app.get("/for-business", include_in_schema=False)
+async def redirect_for_business():
+    return RedirectResponse(url="/business", status_code=301)
+
 
 # Dynamic year validation - current year + 1 (P2-1 fix)
 def get_max_year() -> int:
