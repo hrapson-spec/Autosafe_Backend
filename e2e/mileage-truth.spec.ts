@@ -38,7 +38,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './helpers/setup';
 import { mockCreateReport, mockGetReport } from './helpers/mockApi';
-import { registrationInput, postcodeInput } from './helpers/heroForm';
+import { registrationInput } from './helpers/heroForm';
 import {
   fixtureObservedHighMileage,
   fixtureAnomalyMissing,
@@ -54,15 +54,14 @@ import { mapErrorToMessage } from '../services/errorMessages';
 test.use({ timezoneId: 'Europe/London' });
 
 /**
- * Fills both HeroForm fields and submits -- the real customer flow
+ * Fills the HeroForm registration field and submits -- the real customer flow
  * (registration -> submit -> rendered report), mirroring
  * report-and-reset.spec.ts / share-flow.spec.ts's happy-path drive rather
  * than a direct token navigation.
  */
-async function driveToReport(page: Page, registration: string, postcode: string): Promise<void> {
+async function driveToReport(page: Page, registration: string): Promise<void> {
   await page.goto('/');
   await registrationInput(page).fill(registration);
-  await postcodeInput(page).fill(postcode);
   await page.getByRole('button', { name: /check this car/i }).click();
 }
 
@@ -74,7 +73,7 @@ test('high-mileage exact-band reading: dated last-recorded-mileage line renders 
   await mockCreateReport(page, fixtureObservedHighMileage, 200);
   await mockGetReport(page, fixtureObservedHighMileage.report_token as string, fixtureObservedHighMileage, 200);
 
-  await driveToReport(page, fixtureObservedHighMileage.registration, 'SW1A 1AA');
+  await driveToReport(page, fixtureObservedHighMileage.registration);
 
   await expect(page).toHaveURL(new RegExp(`/app/report/${fixtureObservedHighMileage.report_token}$`));
 
@@ -93,7 +92,7 @@ test('anomalous/missing mileage: methodology stays mileage-free and no numeric m
   await mockCreateReport(page, fixtureAnomalyMissing, 200);
   await mockGetReport(page, fixtureAnomalyMissing.report_token as string, fixtureAnomalyMissing, 200);
 
-  await driveToReport(page, fixtureAnomalyMissing.registration, 'SW1A 1AA');
+  await driveToReport(page, fixtureAnomalyMissing.registration);
 
   await expect(page).toHaveURL(new RegExp(`/app/report/${fixtureAnomalyMissing.report_token}$`));
 
@@ -118,7 +117,7 @@ test('km-recorded reading: full dated last-recorded-mileage line, incl. the pre-
   await mockCreateReport(page, fixtureKmConverted, 200);
   await mockGetReport(page, fixtureKmConverted.report_token as string, fixtureKmConverted, 200);
 
-  await driveToReport(page, fixtureKmConverted.registration, 'SW1A 1AA');
+  await driveToReport(page, fixtureKmConverted.registration);
 
   await expect(page).toHaveURL(new RegExp(`/app/report/${fixtureKmConverted.report_token}$`));
 
@@ -139,7 +138,6 @@ test('DVSA outage at report creation: established error UX renders, no fabricate
   await page.goto('/app');
 
   await registrationInput(page).fill('ZZ99ZZZ');
-  await postcodeInput(page).fill('SW1A 1AA');
   await page.getByRole('button', { name: /check this car/i }).click();
 
   const banner = page.getByRole('alert');

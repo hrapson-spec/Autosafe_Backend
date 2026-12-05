@@ -14,7 +14,7 @@
  */
 import { test, expect } from './helpers/setup';
 import { mockCreateReport, mockGetReport } from './helpers/mockApi';
-import { registrationInput, postcodeInput } from './helpers/heroForm';
+import { registrationInput } from './helpers/heroForm';
 import { fixtureExactHigh } from '../fixtures/reportResponses';
 import { buildScopeDisclosure, sampleSizeBadge, mileageHeaderValue } from '../components/ReportCopy';
 import { formatRegistration } from '../components/ReportResult';
@@ -25,7 +25,6 @@ test('happy path: submit -> final persisted report -> methodology -> back to a w
 
   await page.goto('/');
   await registrationInput(page).fill('AB12CDE');
-  await postcodeInput(page).fill('SW1A 1AA');
   await page.getByRole('button', { name: /check this car/i }).click();
 
   await expect(page).toHaveURL(new RegExp(`/app/report/${fixtureExactHigh.report_token}$`));

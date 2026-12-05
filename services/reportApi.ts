@@ -89,8 +89,8 @@ async function parseReportResponse(response: Response): Promise<ReportV2> {
  * Create (or idempotently fetch, if the same idempotency_key was already
  * used) a v2 report.
  *
- * postcode is sent only when truthy -- an empty string means "not given"
- * and is omitted entirely rather than sent as "" or null, matching
+ * postcode is sent only when truthy -- an empty string, null or undefined
+ * means "not given" and is omitted entirely rather than sent as "" or null, matching
  * ReportCreateRequest.postcode's Optional[str] semantics on the backend.
  *
  * There is no mileage_user parameter: the backend now 422s any sender of
@@ -103,7 +103,7 @@ async function parseReportResponse(response: Response): Promise<ReportV2> {
  */
 export async function createReport(
   registration: string,
-  postcode: string,
+  postcode?: string | null,
   idempotencyKey?: string
 ): Promise<ReportV2> {
   const body: {

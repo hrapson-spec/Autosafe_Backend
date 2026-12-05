@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 import { test, expect } from './helpers/setup';
 import { CONSENT_STORAGE_KEY } from './helpers/consent';
 import { mockCreateReport, mockGetReport } from './helpers/mockApi';
-import { registrationInput, postcodeInput } from './helpers/heroForm';
+import { registrationInput } from './helpers/heroForm';
 import { fixtureExactHigh } from '../fixtures/reportResponses';
 
 const AL = '5b1d7a52-5d5c-4f55-9a52-3c6e1f1c8a11';
@@ -45,7 +45,6 @@ test.describe('explicitly disabled shared measurement runtime', () => {
     await mockGetReport(page, fixtureExactHigh.report_token as string, fixtureExactHigh, 200);
     await page.goto(`/app#al=${AL}&src=${SRC}`);
     await registrationInput(page).fill('AB12CDE');
-    await postcodeInput(page).fill('SW1A 1AA');
     await page.getByRole('button', { name: /check this car/i }).click();
     await expect(page.getByTestId('comparison-result')).toBeVisible();
     expect(collectorRequests).toEqual([]);
@@ -89,7 +88,6 @@ test.describe('D-007.1: third parties never see the handoff (Ads consent ACCEPTE
 
     await page.goto(`/app#al=${AL}&src=${SRC}`);
     await registrationInput(page).fill('AB12CDE');
-    await postcodeInput(page).fill('SW1A 1AA');
     await page.getByRole('button', { name: /check this car/i }).click();
     await expect(page.getByTestId('comparison-result')).toBeVisible();
 
@@ -152,17 +150,24 @@ test.describe('SEO registration form uses an undecorated app URL', () => {
     page.on('framenavigated', (frame) => {
       if (frame === page.mainFrame()) navigated.push(frame.url());
     });
+    // The handoff auto-submits on /app: stub the report API (no live call).
+    await mockCreateReport(page, fixtureExactHigh, 200);
+    await mockGetReport(page, fixtureExactHigh.report_token as string, fixtureExactHigh, 200);
     await page.goto('/seo-probe');
     // A legacy global must no longer decorate the form destination.
     await page.evaluate((fragment) => {
       (window as unknown as { autosafeLandingHandoff: string }).autosafeLandingHandoff = fragment;
     }, `#al=${AL}&src=${SRC}`);
     await page.getByRole('button', { name: 'Go' }).click();
-    await page.waitForURL(/\/app(#.*)?$/);
-    await expect(registrationInput(page)).toBeVisible();
-    // The navigation commits a clean product URL.
+    // The SEO form hands off through sessionStorage and /app submits once,
+    // landing on the report without a second click.
+    await page.waitForURL(new RegExp(`/app/report/${fixtureExactHigh.report_token}$`));
+    // The navigation commits a clean product URL: no plate, no attribution.
     expect(navigated.some((u) => u.endsWith(`/app`))).toBe(true);
     expect(navigated.some((u) => u.includes(AL))).toBe(false);
+    expect(navigated.some((u) => /ab12\s?cde/i.test(decodeURIComponent(u)))).toBe(false);
+    expect(await page.evaluate(() => sessionStorage.getItem('autosafe_pending_registration'))).toBeNull();
+    expect(await page.evaluate(() => sessionStorage.getItem('autosafe_pending_autosubmit'))).toBeNull();
     // No legacy arrival identifier remains in the address bar.
     expect(new URL(page.url()).hash).toBe('');
     expect(page.url()).not.toContain(AL);
@@ -199,7 +204,6 @@ test.describe('bounded measurement controls in a real browser', () => {
     await page.screenshot({path:'e2e-artifacts/measurement-control.png'});
     expect(page.url()).not.toContain(String(events[0].landing_id));
     await registrationInput(page).fill('AB12CDE');
-    await postcodeInput(page).fill('SW1A 1AA');
     await page.getByRole('button',{name:/check this car/i}).click();
     await expect(page.getByTestId('comparison-result')).toBeVisible();
     await expect.poll(()=>events.find(e=>e.event==='result_rendered')).toMatchObject({

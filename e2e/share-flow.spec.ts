@@ -6,18 +6,18 @@
  * sharing is honestly disabled rather than pointing at a link that doesn't
  * exist (report.persistence.share_available === false).
  *
- * The postcode-never-leaks assertions in (1) and (3) are only meaningful
- * run against the real submit flow (a postcode the user actually typed),
- * not a direct token navigation where no postcode was ever in play --
- * both tests fill and submit the form rather than jumping straight to
- * /app/report/:token.
+ * Both tests fill and submit the form rather than jumping straight to
+ * /app/report/:token. The lookup card no longer asks for a postcode
+ * (SITE_SPEC_20261205 R1), so the postcode-never-leaks assertions below are
+ * a regression guard: a postcode value must not appear in the URL or share
+ * text whatever path later supplies one (e.g. the garage modal).
  */
 import type { Page } from '@playwright/test';
 import { test, expect } from './helpers/setup';
 import { seedConsent } from './helpers/consent';
 import { blockExternalRequests } from './helpers/network';
 import { mockCreateReport, mockGetReport } from './helpers/mockApi';
-import { registrationInput, postcodeInput } from './helpers/heroForm';
+import { registrationInput } from './helpers/heroForm';
 import { fixtureExactHigh, fixtureUnavailableDegraded } from '../fixtures/reportResponses';
 import { buildScopeDisclosure, sampleSizeBadge, buildWhatsAppMessage } from '../components/ReportCopy';
 
@@ -26,7 +26,6 @@ const POSTCODE = 'SW1A 1AA';
 async function submitHappyPath(page: Page): Promise<void> {
   await page.goto('/');
   await registrationInput(page).fill('AB12CDE');
-  await postcodeInput(page).fill(POSTCODE);
   await page.getByRole('button', { name: /check this car/i }).click();
   await expect(page).toHaveURL(new RegExp(`/app/report/${fixtureExactHigh.report_token}$`));
 }
@@ -133,7 +132,6 @@ test('share-disabled: persistence-degraded report renders with share buttons dis
 
   await page.goto('/');
   await registrationInput(page).fill('ZZ99ZZZ');
-  await postcodeInput(page).fill(POSTCODE);
   await page.getByRole('button', { name: /check this car/i }).click();
 
   await expect(page).toHaveURL(/\/app\/report\/unsaved$/);

@@ -12,7 +12,7 @@ declare global {
     umami?: {
       track: (
         event?: string | ((props: UmamiPayload) => UmamiPayload),
-        data?: Record<string, string | number>
+        data?: Record<string, string | number | boolean>
       ) => void;
     };
   }
@@ -171,4 +171,54 @@ export function trackReportView(make: string, model: string, riskPercent: number
     model,
     risk_bucket: riskPercent > 50 ? 'high' : riskPercent > 30 ? 'medium' : 'low',
   });
+}
+
+// ============================================================================
+// Lookup events (SITE_SPEC_20261205, RULING R14)
+//
+// lookup_submitted / lookup_failed describe the *form*, never the person or
+// the vehicle: fixed enums and booleans only. The registration, postcode,
+// report token and report id are structurally impossible to pass here -- the
+// payload is rebuilt from the typed fields, so extra keys are dropped.
+// ============================================================================
+
+export type LookupSource = 'home' | 'app' | 'seo_handoff';
+export type LookupErrorCode = 'invalid_format' | 'vehicle_not_found' | 'server_error';
+
+export interface LookupSubmittedData {
+  source_page: LookupSource;
+  is_example_car: boolean;
+  has_postcode: boolean;
+}
+
+function sendLookupEvent(
+  name: 'lookup_submitted' | 'lookup_failed',
+  data: Record<string, string | boolean>
+): void {
+  if (!analyticsAllowed()) return;
+  if (!window.umami?.track) return;
+  try {
+    window.umami.track(name, data);
+  } catch {
+    // Analytics is best-effort and must not alter product behaviour.
+  }
+}
+
+export function trackLookupSubmitted(data: LookupSubmittedData): void {
+  sendLookupEvent('lookup_submitted', {
+    source_page: data.source_page,
+    is_example_car: data.is_example_car === true,
+    has_postcode: data.has_postcode === true,
+  });
+}
+
+export function trackLookupFailed(errorCode: LookupErrorCode): void {
+  sendLookupEvent('lookup_failed', { error_code: errorCode });
+}
+
+/** Map a failed lookup's error code (client or API) to the reviewed enum. */
+export function lookupErrorCodeFor(code: string | undefined): LookupErrorCode {
+  if (code === 'invalid_registration' || code === 'invalid_format') return 'invalid_format';
+  if (code === 'vehicle_not_found') return 'vehicle_not_found';
+  return 'server_error';
 }
