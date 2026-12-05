@@ -129,7 +129,9 @@ export const EXAMPLE_REPORT: ReportV2 = deepFreeze({
       },
     ],
   },
-  repair_estimate: { expected: 230, range_low: 150, range_high: 390 },
+  // Must equal the backend's own computation for the risks above
+  // (tests/test_example_report_fixture_consistency.py).
+  repair_estimate: { expected: 330, range_low: 200, range_high: 550 },
   persistence: {
     saved: false,
     share_available: false,
