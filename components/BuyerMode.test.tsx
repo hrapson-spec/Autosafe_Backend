@@ -9,7 +9,13 @@ import { fixtureModelAverageLow } from '../fixtures/reportResponses';
 import type { MotHistoryV2, ReportV2 } from '../types';
 import { trackFunnel } from '../utils/analytics';
 import { BuyerMonetisationSlot } from './BuyerOfferPanel';
-import { BUYER_PARTNER_CTA, buildSellerQuestionsText, readIntentFromLocation } from './buyerMode';
+import {
+  BUYER_PARTNER_CTA,
+  BUYER_REPORT_COST_CAPTION,
+  NO_MOT_TESTS_QUESTION,
+  buildSellerQuestionsText,
+  readIntentFromLocation,
+} from './buyerMode';
 import ExampleReport from './ExampleReport';
 import ReportResult from './ReportResult';
 
@@ -125,7 +131,10 @@ describe('buyer panel content', () => {
     const panel = await openBuyer();
     expect(panel).toHaveTextContent('Indicative repair exposure');
     expect(panel).toHaveTextContent('£150–£390');
-    expect(panel).toHaveTextContent('Typical UK garage price range — an indicative guide, not a quote.');
+    expect(panel).toHaveTextContent(
+      'Indicative estimate built from typical UK garage prices for the categories most likely to fail — a guide, not a quote.',
+    );
+    expect(panel).not.toHaveTextContent('Typical UK garage price range');
     expect(within(panel).getByRole('heading', { name: 'Questions to ask the seller' })).toBeInTheDocument();
     expect(panel).toHaveTextContent('Brake pads wearing thin');
     expect(panel).toHaveTextContent('Linked to Brakes in your checks');
@@ -150,8 +159,74 @@ describe('buyer panel content', () => {
     delete report.mot_history;
     renderResult(report);
     const panel = screen.getByTestId('buyer-offer-panel');
-    expect(panel).toHaveTextContent('No recorded MOT history was available for this report');
+    expect(panel).not.toHaveTextContent('No MOT tests are recorded');
+    expect(panel).not.toHaveTextContent('ask the seller why');
+    expect(screen.queryByTestId('buyer-no-tests-question')).toBeNull();
     expect(panel).toHaveTextContent('independent pre-purchase inspection');
+  });
+});
+
+describe('no-MOT-tests question (review fix 1)', () => {
+  const thisYear = new Date().getFullYear();
+  const withHistory = (history: Partial<MotHistoryV2> | null | undefined, year: number | null): ReportV2 => {
+    const report = thaw(EXAMPLE_REPORT);
+    report.vehicle.year = year;
+    if (history === undefined) delete report.mot_history;
+    else if (history === null) report.mot_history = null;
+    else report.mot_history = { ...(report.mot_history as MotHistoryV2), ...history };
+    return report;
+  };
+  const zeroTests = { available: true, total_tests: 0, passed: 0, failed: 0, tests: [] } as Partial<MotHistoryV2>;
+
+  const panelFor = (report: ReportV2) => {
+    window.history.replaceState({}, '', '/app/report/abc?intent=buyer');
+    renderResult(report);
+    return screen.getByTestId('buyer-offer-panel');
+  };
+
+  it('asks once, neutrally, when history is available, has zero tests and the car is older than three years', () => {
+    const report = withHistory(zeroTests, thisYear - 10);
+    const panel = panelFor(report);
+    expect(panel).toHaveTextContent(NO_MOT_TESTS_QUESTION);
+    expect(screen.getAllByTestId('buyer-no-tests-question')).toHaveLength(1);
+    const text = buildSellerQuestionsText(report);
+    expect(text).toContain(`- ${NO_MOT_TESTS_QUESTION}`);
+    expect(text).not.toContain('%');
+  });
+
+  it('says nothing when the car is three years old or younger, in the panel and the clipboard text', () => {
+    for (const year of [thisYear, thisYear - 1, thisYear - 3]) {
+      const report = withHistory(zeroTests, year);
+      cleanup();
+      const panel = panelFor(report);
+      expect(panel).not.toHaveTextContent('No MOT tests are recorded');
+      expect(buildSellerQuestionsText(report)).not.toContain('No MOT tests are recorded');
+    }
+  });
+
+  it('says nothing when mot_history is absent (older saved report) or null, in the panel and the clipboard text', () => {
+    for (const history of [undefined, null] as const) {
+      const report = withHistory(history, thisYear - 10);
+      cleanup();
+      const panel = panelFor(report);
+      expect(panel).not.toHaveTextContent('No MOT tests are recorded');
+      expect(panel).not.toHaveTextContent('ask the seller why');
+      const text = buildSellerQuestionsText(report);
+      expect(text).not.toContain('No MOT tests are recorded');
+      expect(text).not.toMatch(/ask the seller why|No recorded MOT history/);
+    }
+  });
+
+  it('says nothing when history is unavailable, even with zero tests on an old car', () => {
+    const report = withHistory({ ...zeroTests, available: false }, thisYear - 10);
+    const panel = panelFor(report);
+    expect(panel).not.toHaveTextContent('No MOT tests are recorded');
+    expect(buildSellerQuestionsText(report)).not.toContain('No MOT tests are recorded');
+  });
+
+  it('says nothing when history has tests, or when the vehicle year is unknown', () => {
+    expect(buildSellerQuestionsText(withHistory({}, thisYear - 10))).not.toContain('No MOT tests are recorded');
+    expect(buildSellerQuestionsText(withHistory(zeroTests, null))).not.toContain('No MOT tests are recorded');
   });
 });
 
@@ -167,7 +242,8 @@ describe('copy questions to ask the seller', () => {
     expect(text).toContain('2. Tyres: Worth checking');
     expect(text).toContain('Brake pads wearing thin (linked to Brakes)');
     expect(text).toContain('£150–£390');
-    expect(text).toContain('an indicative guide, not a quote');
+    expect(text).toContain(BUYER_REPORT_COST_CAPTION);
+    expect(text).not.toContain('Typical UK garage price range');
     expect(text).toContain('independent pre-purchase inspection');
     expect(text).not.toMatch(/AB12\s?CDE/i);
     expect(text).not.toMatch(/tok_SECRET123|autosafe\.one/);

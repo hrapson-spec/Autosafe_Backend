@@ -126,7 +126,8 @@ def test_business_page_renders_server_side_with_key_sections(env):
         assert comp in html
     assert "148,509,908 MOT test records" in html
     assert "Example response" in html and "Synthetic values for a fictitious vehicle" in html
-    assert 'action="/api/b2b-enquiries"' in html and 'name="website"' in html
+    assert 'action="/api/b2b-enquiries"' in html and 'name="hp_field"' in html
+    assert 'name="website"' not in html
     assert 'rel="canonical"' in html and "https://www.autosafe.one/business" in html
     assert 'name="robots"' not in html  # indexable
     assert "no public API yet" in html
@@ -276,15 +277,79 @@ def test_unsupported_content_type_and_bad_json_and_oversize(env):
 # Honeypot, rate limit, origin, storage, email
 # ---------------------------------------------------------------------------
 
-def test_honeypot_json_and_form_answer_success_but_store_nothing(env):
-    r = env.client.post("/api/b2b-enquiries", json={**GOOD, "website": "https://spam.example"}, headers=ORIGIN)
+def test_honeypot_json_and_form_answer_success_but_store_nothing(env, caplog):
+    caplog.set_level(logging.INFO)
+    r = env.client.post("/api/b2b-enquiries", json={**GOOD, "hp_field": "https://spam.example"}, headers=ORIGIN)
     assert r.status_code == 201 and r.json() == {"status": "received"}
-    r = env.client.post("/api/b2b-enquiries", data={**GOOD, "website": "spam"}, headers=ORIGIN)
+    r = env.client.post("/api/b2b-enquiries", data={**GOOD, "hp_field": "spam"}, headers=ORIGIN)
     assert r.status_code == 200 and "Your enquiry has been received" in r.text
     # even an otherwise invalid honeypot submission is silently accepted
-    r = env.client.post("/api/b2b-enquiries", json={"website": "x"}, headers=ORIGIN)
+    r = env.client.post("/api/b2b-enquiries", json={"hp_field": "x"}, headers=ORIGIN)
     assert r.status_code == 201
-    assert env.pool.log == [] and env.sent == []
+    assert env.pool.log == [] and env.sent == [] and env.pool.inserts == []
+    # one countable, PII-free line per drop
+    lines = [rec.getMessage() for rec in caplog.records if "honeypot_hit" in rec.getMessage()]
+    assert lines == ["b2b_enquiry honeypot_hit"] * 3
+    assert "spam" not in "\n".join(rec.getMessage() for rec in caplog.records)
+
+
+def test_honeypot_field_is_not_semantic_and_hidden_from_autofill_and_assistive_tech(env):
+    html = env.client.get("/business").text
+    m = re.search(r'<div class="b2b-hp"[^>]*>(.*?)</div>', html, re.S)
+    assert m, "honeypot wrapper missing"
+    wrapper = re.search(r'<div class="b2b-hp"[^>]*>', html).group(0)
+    assert 'aria-hidden="true"' in wrapper
+    field = re.search(r'<input[^>]*name="hp_field"[^>]*>', m.group(1)).group(0)
+    assert 'autocomplete="off"' in field and 'tabindex="-1"' in field
+    assert ".b2b-hp { position: absolute; left: -10000px" in html
+    assert "'hp_field'" in html and "'website'" not in html  # the JS submit path sends the renamed field
+
+
+def test_autofilled_legacy_website_field_is_not_a_honeypot_hit(env):
+    """A real lead whose browser fills a field called `website` is stored, not dropped."""
+    r = env.client.post("/api/b2b-enquiries", json={**GOOD, "website": "https://example.com"}, headers=ORIGIN)
+    assert r.status_code == 201 and len(env.pool.inserts) == 1
+
+
+def _hex_luminance(hex_colour: str) -> float:
+    hex_colour = hex_colour.lstrip("#")
+    if len(hex_colour) == 3:
+        hex_colour = "".join(c * 2 for c in hex_colour)
+    channels = []
+    for i in (0, 2, 4):
+        c = int(hex_colour[i:i + 2], 16) / 255
+        channels.append(c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+
+def _contrast(fg: str, bg: str) -> float:
+    a, b = sorted((_hex_luminance(fg), _hex_luminance(bg)), reverse=True)
+    return (a + 0.05) / (b + 0.05)
+
+
+def test_business_buttons_keep_readable_text_on_hover_and_focus(env):
+    """seo_base's a:hover (0,1,1) must not outrank the button colours (review fix 3)."""
+    html = env.client.get("/business").text
+    block = next(b for b in re.findall(r"<style>(.*?)</style>", html, re.S) if ".b2b-btn-primary" in b)
+    css = re.sub(r"\s+", " ", re.sub(r"/\*.*?\*/", "", block, flags=re.S))
+
+    def rule(selector: str) -> dict:
+        found = {}
+        for sel_list, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+            if selector in [x.strip() for x in sel_list.split(",")]:
+                for prop, val in re.findall(r"([a-z-]+)\s*:\s*([^;]+)", body):
+                    found[prop] = val.strip()
+        return found
+
+    for state in (":hover", ":focus"):
+        primary = rule(f".b2b-btn-primary{state}")
+        assert primary.get("color") == "#fff", state
+        assert _contrast(primary["color"], primary["background"]) >= 4.5, state
+        secondary = rule(f".b2b-btn-secondary{state}")
+        assert _contrast(secondary["color"], secondary["background"]) >= 4.5, state
+    # Selectors carry a pseudo-class, so they outrank the global `a:hover`.
+    base = (ROOT / "templates" / "seo_base.html").read_text()
+    assert re.search(r"a:hover\s*\{\s*color:\s*#111827", base)
 
 
 def test_rate_limit_five_per_hour_json_and_form(env):

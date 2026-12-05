@@ -491,11 +491,14 @@ def register_b2b_routes(app: FastAPI, limiter) -> None:
             return _failure(is_form, 400, "invalid_body", "We could not read that enquiry.",
                             "Please check the form and try again.")
 
-        # Honeypot: a filled hidden field means automation. Answer as success and store nothing.
-        honeypot = data.get("website")
-        if isinstance(honeypot, str) and honeypot.strip():
-            return _success(is_form)
-        if honeypot not in (None, "") and not isinstance(honeypot, str):
+        # Honeypot: a filled hidden field means automation. Answer as success and store
+        # nothing. The field has a non-semantic name so browser autofill does not fill it;
+        # one PII-free log line keeps drops countable.
+        honeypot = data.get("hp_field")
+        if (isinstance(honeypot, str) and honeypot.strip()) or (
+            honeypot not in (None, "") and not isinstance(honeypot, str)
+        ):
+            logger.info("b2b_enquiry honeypot_hit")
             return _success(is_form)
 
         enquiry, errors = validate_payload(data)
