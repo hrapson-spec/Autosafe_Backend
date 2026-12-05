@@ -252,13 +252,13 @@
       }
     },
     "static/privacy.html": {
-      "sha256": "28fb9735d3297ce19e5e6535715f76567e5c371cbd394a4f6d1a28bf4dfd44c5",
+      "sha256": "feb116124b6ecfc3c2bbcae4453abce7b19368217bc9bfdfb5f99e7833ff75d9",
       "significant_revision": "2026-12-05",
-      "reason": "Privacy notice: contact centralised, measurement notice dismissal and form convenience storage disclosed",
+      "reason": "Privacy notice: saved reports keep the recorded MOT test list; contact, notice dismissal and form storage",
       "last_change": {
         "date": "2026-12-05",
         "significant": true,
-        "reason": "Privacy notice: contact centralised, measurement notice dismissal and form convenience storage disclosed"
+        "reason": "Privacy notice: saved reports keep the recorded MOT test list; contact, notice dismissal and form storage"
       }
     },
     "static/guides/mot-checklist.html": {
