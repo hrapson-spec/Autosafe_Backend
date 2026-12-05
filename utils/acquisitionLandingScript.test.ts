@@ -102,3 +102,52 @@ describe('shared bounded journey attribution', () => {
     expect(requests).toHaveLength(1);expect(lid()).toBeUndefined();
   });
 });
+
+describe('slim dismissible measurement notice (R8)', () => {
+  const control = () => document.getElementById('autosafe-measurement-control');
+  const switchButton = () => control()!.querySelector<HTMLButtonElement>('button')!;
+  it('dismisses for this page view only: nothing is stored, nothing is sent, measurement is unchanged', () => {
+    load();
+    expect(control()).not.toBeNull();
+    const before = JSON.stringify([{...sessionStorage},{...localStorage}]);
+    const sent = requests.length;
+    control()!.querySelector<HTMLButtonElement>('button.as-m-close')!.click();
+    expect(control()).toBeNull();
+    expect(JSON.stringify([{...sessionStorage},{...localStorage}])).toBe(before);
+    expect(requests).toHaveLength(sent);
+    expect(lid()).toBeTruthy();
+    expect(localStorage.getItem('autosafe_measurement_choice')).toBeNull();
+  });
+  it('a new page view shows the notice again because the dismissal is not persisted', () => {
+    load();
+    control()!.querySelector<HTMLButtonElement>('button.as-m-close')!.click();
+    document.body.replaceChildren();
+    load('/guides/mot-checklist', location.origin + '/guides/mot-cost');
+    expect(control()).not.toBeNull();
+  });
+  it('keeps the switch as the first control and the slim notice free of fixed positioning', () => {
+    load();
+    expect(switchButton().textContent).toBe('Turn measurement off');
+    expect(control()!.style.position).not.toBe('fixed');
+  });
+  it('footer "Measurement choices" re-opens the switch as a panel even after dismissal, then closes back', () => {
+    document.body.innerHTML = '<a href="/privacy#website-measurement" data-measurement-choices>Measurement choices</a>';
+    load();
+    control()!.querySelector<HTMLButtonElement>('button.as-m-close')!.click();
+    expect(control()).toBeNull();
+    document.querySelector<HTMLAnchorElement>('a[data-measurement-choices]')!.click();
+    expect(control()).not.toBeNull();
+    expect(control()!.style.position).toBe('fixed');
+    expect(switchButton().textContent).toBe('Turn measurement off');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(control()).toBeNull();
+  });
+  it('the panel switch still turns measurement off and stores only the existing off preference', () => {
+    load();
+    window.autosafeMeasurement!.openControl!();
+    switchButton().click();
+    expect(Object.keys(JSON.parse(localStorage.getItem('autosafe_measurement_choice')!)).sort()).toEqual(['off','until']);
+    expect(lid()).toBeUndefined();
+    expect(sessionStorage.length).toBe(0);
+  });
+});

@@ -246,11 +246,11 @@ class TestSeoMetaTags(unittest.TestCase):
 class TestSeoFreshnessSignals(unittest.TestCase):
     """Verify artifact freshness is not relabelled as source coverage."""
 
-    def test_footer_identifies_the_checked_in_artifact_revision(self):
+    def test_footer_identifies_the_dataset_revision(self):
         r = client.get("/mot-check/ford/fiesta/")
         self.assertRegex(
             r.text,
-            rf"Checked-in dataset revision:\s*{re.escape(DATASET_ARTIFACT_REVISION)}",
+            rf"Dataset revision:\s*{re.escape(DATASET_ARTIFACT_REVISION)}",
         )
 
     def test_footer_does_not_invent_a_source_coverage_date(self):

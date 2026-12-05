@@ -212,7 +212,7 @@ const MotReminderCapture: React.FC<MotReminderCaptureProps> = ({
         )}
         <p className="text-[11px] text-slate-400 mt-2">
           Confirmation now. Reminder 4 weeks before your MOT due date. Unsubscribe any time.{' '}
-          <a href="/app/privacy" className="underline hover:text-slate-500">Privacy</a>
+          <a href="/privacy" className="underline hover:text-slate-500">Privacy</a>
         </p>
       </div>
     );
@@ -272,7 +272,7 @@ const MotReminderCapture: React.FC<MotReminderCaptureProps> = ({
 
       <p className="text-[11px] text-slate-400 mt-3">
         Confirmation now. Reminder 4 weeks before your MOT due date. Unsubscribe any time.{' '}
-        <a href="/app/privacy" className="underline hover:text-slate-500">Privacy</a>
+        <a href="/privacy" className="underline hover:text-slate-500">Privacy</a>
       </p>
     </div>
   );
