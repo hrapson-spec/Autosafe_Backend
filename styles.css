@@ -19,6 +19,13 @@
   }
 }
 
+/* The sticky site header (61px tall) would cover in-page anchor targets, so every
+   fragment jump and scrollIntoView lands 8px clear of it. Keep in step with
+   static/site-chrome.css (same offset for server-rendered and static pages). */
+html {
+  scroll-padding-top: 69px;
+}
+
 /* Restore the v3 font stack; v4's theme layer otherwise loses to the
    pre-existing unlayered font rule in index.html. No remote font is loaded. */
 .font-serif {

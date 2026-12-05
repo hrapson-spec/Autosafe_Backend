@@ -201,7 +201,10 @@ def test_cookie_banner_is_compact_and_identical_across_the_three_gates():
     assert len(set(blocks)) == 1
     css = blocks[0]
     assert "@media (min-width:900px)" in css and "right:16px;bottom:16px" in css  # desktop toast
-    assert "@media (max-height:700px) and (max-width:899px)" in css  # short viewports: top bar
+    # B1 (QA F1): no short-viewport top bar any more. At the old breakpoint it sat over the sticky
+    # site header, so the menu could not be opened before a cookie choice. The banner stays at the
+    # bottom at every size and reserves its height (--consent-h) instead.
+    assert "max-height:700px" not in css and "top:0" not in css
     for rel in ("static/consent.js", "index.html", "templates/seo_base.html"):
         text = read(rel)
         assert "We use optional cookies to measure advertising conversions. None are set unless you accept." in text

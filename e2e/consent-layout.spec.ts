@@ -6,6 +6,7 @@
  * asserted as well: nothing is stored and no tag loads until a choice is made.
  */
 import { test, expect } from './helpers/setup';
+import { registrationInput } from './helpers/heroForm';
 import { mockGetReport } from './helpers/mockApi';
 import { fixtureVehiclePrediction } from '../fixtures/reportResponses';
 import type { Page } from '@playwright/test';
@@ -136,5 +137,67 @@ test.describe('A4 reminder form at 768x1024', () => {
     await page.waitForTimeout(600);
     const o = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
     expect(o.sw).toBeLessThanOrEqual(o.cw);
+  });
+});
+
+test.describe('B1 short viewport: banner stays at the bottom, header and homepage CTA stay usable', () => {
+  for (const viewport of [
+    { width: 632, height: 655 },
+    { width: 390, height: 844 },
+  ]) {
+    test.describe(`${viewport.width}x${viewport.height}`, () => {
+      test.use({ viewport });
+
+      test('first visit: registration input, Check This Car and Try an example car are uncovered above the banner; the menu opens', async ({ page }) => {
+        await page.goto('/app');
+        await expect(page.locator('#consent-banner')).toBeVisible();
+        await page.waitForTimeout(600);
+        const top = await bannerTop(page);
+        expect(top).toBeGreaterThan(viewport.height / 2); // a bottom bar at every size, never a top bar
+        const targets = [
+          registrationInput(page),
+          page.getByRole('button', { name: /check this car/i }),
+          page.getByRole('link', { name: /try an example car/i }),
+        ];
+        for (const target of targets) {
+          const b = (await target.boundingBox())!;
+          expect(b.y + b.height).toBeLessThanOrEqual(top);
+          const covered = await target.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return !(t && (t === el || el.contains(t)));
+          });
+          expect(covered).toBe(false);
+        }
+        if (viewport.width < 768) {
+          const menu = page.getByRole('button', { name: 'Menu' });
+          await menu.click(); // not covered by the banner: a real click lands
+          await expect(menu).toHaveAttribute('aria-expanded', 'true');
+        }
+        expect(await page.evaluate(() => window.localStorage.getItem('autosafe_consent'))).toBeNull();
+      });
+    });
+  }
+});
+
+test.describe('B2 anchor jumps land below the sticky header', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('report sections', async ({ page }) => {
+    await mockGetReport(page, TOKEN, fixtureVehiclePrediction, 200);
+    await page.goto(`/app/report/${TOKEN}`);
+    await expect(page.getByTestId('vehicle-prediction-result')).toBeVisible();
+    await page.waitForTimeout(600);
+    for (const id of ['repair-cost-heading', 'mot-history-heading']) {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.evaluate((hash) => { window.location.hash = hash; }, `#${id}`);
+      await page.waitForTimeout(400);
+      const m = await page.evaluate((target) => ({
+        top: document.getElementById(target)!.getBoundingClientRect().top,
+        header: document.querySelector('header')!.getBoundingClientRect().bottom,
+        atMax: window.scrollY >= document.documentElement.scrollHeight - window.innerHeight - 2,
+      }), id);
+      if (!m.atMax) expect(m.top).toBeGreaterThanOrEqual(m.header);
+    }
   });
 });

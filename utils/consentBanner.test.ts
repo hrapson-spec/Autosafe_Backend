@@ -24,7 +24,6 @@ describe('consent banner reserved space', () => {
     document.documentElement.removeAttribute('style');
     localStorage.clear();
     observers = [];
-    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
     vi.stubGlobal('ResizeObserver', class {
       cb: () => void;
       disconnect = vi.fn();
@@ -47,12 +46,6 @@ describe('consent banner reserved space', () => {
     const css = document.getElementById('consent-banner-style')!.textContent!;
     expect(css).toContain('body{padding-bottom:var(--consent-h,0px)}');
     expect(css).toContain('html[data-as-modal-open] #consent-banner{visibility:hidden}');
-  });
-
-  it('is zero while the banner is a top bar on short viewports', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
-    run();
-    expect(document.documentElement.style.getPropertyValue('--consent-h')).toBe('0px');
   });
 
   it('re-measures when the banner is resized', () => {

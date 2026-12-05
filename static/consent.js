@@ -62,28 +62,21 @@
     banner.id = 'consent-banner';
     banner.setAttribute('role', 'dialog');
     banner.setAttribute('aria-label', 'Cookie consent');
-    // Compact: bottom bar on phones, bottom-right toast on desktop, and a top bar
-    // on short viewports so it never covers the homepage check button.
+    // Compact: bottom bar on phones and short screens, bottom-right toast on desktop. It
+    // never hides content: its height is reserved (--consent-h) below.
     var style = document.createElement('style');
     style.id = 'consent-banner-style';
-    style.textContent = '#consent-banner{position:fixed;z-index:9999;left:0;right:0;bottom:0;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:6px 12px;padding-bottom:max(6px,env(safe-area-inset-bottom));background:#1e293b;color:#f1f5f9;font:12.5px/1.3 system-ui,-apple-system,sans-serif}#consent-banner span{flex:1 1 230px}#consent-banner a{color:#bfdbfe;text-underline-offset:2px}#consent-banner a:focus-visible,#consent-banner button:focus-visible{outline:2px solid #fff;outline-offset:2px}#consent-banner button{font:inherit;min-height:30px;padding:3px 14px;border-radius:6px;cursor:pointer}#consent-accept{background:#2563eb;color:#fff;border:1px solid #2563eb}#consent-decline{background:transparent;color:#e2e8f0;border:1px solid #64748b}@media (max-height:700px) and (max-width:899px){ #consent-banner{bottom:auto;top:0;padding-top:max(6px,env(safe-area-inset-top))}}@media (min-width:900px){ #consent-banner{left:auto;right:16px;bottom:16px;max-width:360px;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.28)}}body{padding-bottom:var(--consent-h,0px)}html[data-as-modal-open] #consent-banner{visibility:hidden}';
+    style.textContent = '#consent-banner{position:fixed;z-index:9999;left:0;right:0;bottom:0;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:6px 12px;padding-bottom:max(6px,env(safe-area-inset-bottom));background:#1e293b;color:#f1f5f9;font:12.5px/1.3 system-ui,-apple-system,sans-serif}#consent-banner span{flex:1 1 230px}#consent-banner a{color:#bfdbfe;text-underline-offset:2px}#consent-banner a:focus-visible,#consent-banner button:focus-visible{outline:2px solid #fff;outline-offset:2px}#consent-banner button{font:inherit;min-height:30px;padding:3px 14px;border-radius:6px;cursor:pointer}#consent-accept{background:#2563eb;color:#fff;border:1px solid #2563eb}#consent-decline{background:transparent;color:#e2e8f0;border:1px solid #64748b}@media (min-width:900px){ #consent-banner{left:auto;right:16px;bottom:16px;max-width:360px;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.28)}}body{padding-bottom:var(--consent-h,0px)}html[data-as-modal-open] #consent-banner{visibility:hidden}';
     document.head.appendChild(style);
     banner.innerHTML = '<span>We use optional cookies to measure advertising conversions. None are set unless you accept. <a href="/privacy">Privacy notice</a></span><button id="consent-accept" type="button">Accept</button><button id="consent-decline" type="button">Decline</button>';
     document.body.appendChild(banner);
-    var place = function () {
-      var n = document.getElementById('autosafe-measurement-control');
-      var top = window.matchMedia('(max-height:700px) and (max-width:899px)').matches;
-      // On short viewports the banner sits at the top: keep it below the measurement notice.
-      banner.style.top = top && n && n.style.position !== 'fixed' ? n.offsetHeight + 'px' : '';
-    };
     // Reserve the space the banner occupies at the viewport bottom (--consent-h on <html>)
     // so it never permanently covers page content or fixed panels; removed on choice.
     var root = document.documentElement;
     var reserve = function () {
-      var atTop = window.matchMedia('(max-height:700px) and (max-width:899px)').matches;
-      root.style.setProperty('--consent-h', atTop ? '0px' : Math.ceil(window.innerHeight - banner.getBoundingClientRect().top) + 'px');
+      root.style.setProperty('--consent-h', Math.ceil(window.innerHeight - banner.getBoundingClientRect().top) + 'px');
     };
-    var update = function () { place(); reserve(); };
+    var update = reserve;
     update();
     var ro = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
     if (ro) ro.observe(banner);
