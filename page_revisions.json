@@ -352,7 +352,7 @@
       }
     },
     "templates/business.html": {
-      "sha256": "6c60901bc96b7265584867a29b13f839be720b75acf88426b80331980ff2fb50",
+      "sha256": "7e55c900aeea1032699aa672bcfbc75699ae9c261b2e81130988fdf2c31215f6",
       "significant_revision": "2026-12-05",
       "reason": "New /business page for business and API-access enquiries",
       "last_change": {

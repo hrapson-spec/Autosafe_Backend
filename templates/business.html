@@ -169,7 +169,7 @@
   if (!form || !window.fetch) { return; }
   var FIELDS = ['name', 'work_email', 'company', 'segment', 'monthly_volume', 'notes', 'website'];
   var contact = form.querySelector('a[href^="mailto:"]');
-  var fallback = contact ? contact.textContent : '';
+  var contactAddress = contact ? contact.textContent : '';
 
   function track(segment, volume) {
     // Same consent gate as the SEO pages: nothing is sent unless the visitor
@@ -215,11 +215,11 @@
       } else if (res.b && res.b.message) {
         status.textContent = res.b.message;
       } else {
-        status.textContent = 'Something went wrong. Please try again or email ' + fallback + '.';
+        status.textContent = 'Something went wrong. Please try again or email ' + contactAddress + '.';
       }
     }).catch(function () {
       button.disabled = false;
-      status.textContent = 'We could not send your enquiry. Please try again or email ' + fallback + '.';
+      status.textContent = 'We could not send your enquiry. Please try again or email ' + contactAddress + '.';
     });
   });
 })();
