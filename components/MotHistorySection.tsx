@@ -12,6 +12,7 @@ import {
   MOT_HISTORY_SOURCE_LINE,
   formatMonthYear,
   formatOdometer,
+  timelineOdometerText,
   formatTestDate,
   groupDefects,
   latestAdvisories,
@@ -67,7 +68,7 @@ function TestEntry({ test, defaultOpen }: { test: MotTestRecordV2; defaultOpen: 
   const panelId = `${baseId}-panel`;
   const pill = resultPill(test.result);
   const groups = groupDefects(test);
-  const hasReading = typeof test.odometer_value === 'number';
+  const odometerText = timelineOdometerText(test);
   const noItems = test.defects.length === 0;
 
   return (
@@ -89,14 +90,14 @@ function TestEntry({ test, defaultOpen }: { test: MotTestRecordV2; defaultOpen: 
             {pill.label}
           </span>
           <span className="ml-auto text-sm font-normal text-slate-600">
-            {hasReading ? formatOdometer(test.odometer_value as number, test.odometer_unit) : 'No mileage reading'}
+            {odometerText}
           </span>
         </button>
       </h4>
       <div id={panelId} role="region" hidden={!open} className="mb-3 ml-7 space-y-2">
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm text-slate-700">
           <dt className="text-slate-500">Mileage</dt>
-          <dd>{hasReading ? formatOdometer(test.odometer_value as number, test.odometer_unit) : 'No reading recorded'}</dd>
+          <dd>{odometerText}</dd>
           {test.expiry_date && (
             <>
               <dt className="text-slate-500">Expiry</dt>
