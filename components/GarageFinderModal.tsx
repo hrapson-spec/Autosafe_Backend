@@ -126,12 +126,19 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
     : [];
   const topRisks = sortedItems.slice(0, 3);
   const isPrediction = report.result_kind === 'vehicle_prediction';
-  // Display order: a component the user asked about goes first; labels still
+  // Display order: a component the user asked about goes first, even when it
+  // ranks outside the top 3 (it is prepended, de-duplicated); labels still
   // reflect its true rank (RULING R4: relative label, never a percentage).
-  const displayRisks = topRisks
-    .map((item, index) => ({ item, rank: index + 1 }))
-    .sort((a, b) => Number(b.item.key === focusComponent) - Number(a.item.key === focusComponent));
-  const hasRisks = topRisks.length > 0;
+  const focusIndex = focusComponent
+    ? sortedItems.findIndex((item) => item.key === focusComponent)
+    : -1;
+  const displayRisks = [
+    ...(focusIndex >= 0 ? [{ item: sortedItems[focusIndex], rank: focusIndex + 1 }] : []),
+    ...topRisks
+      .map((item, index) => ({ item, rank: index + 1 }))
+      .filter(({ item }) => item.key !== focusComponent),
+  ];
+  const hasRisks = displayRisks.length > 0;
 
   // Check if step 1 is complete (email + postcode valid)
   const step1Complete = !validateEmail(email) && !validatePostcode(postcode);
@@ -299,7 +306,7 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
         risk_data: {
           failure_risk: report.risk.failure_risk,
           match_scope: report.evidence.match_scope,
-          top_risks: topRisks.map(item => item.key),
+          top_risks: displayRisks.map(({ item }) => item.key),
         },
         experiment_variant: getAllVariants() || undefined,
         // NOTE: no registration field -- backend LeadSubmission (main.py) has
