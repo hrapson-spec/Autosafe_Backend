@@ -1322,6 +1322,7 @@ def register_seo_routes(app: FastAPI, get_sqlite_connection):
             (f"{base}/", page_lastmod(*homepage_sources()), "1.0", "weekly"),
             (f"{base}/mot-check/", _template_lastmod("seo_index.html"), "0.9", "weekly"),
             (f"{base}/will-my-car-pass-mot/", _template_lastmod("seo_pillar_k7.html"), "0.95", "weekly"),
+            (f"{base}/business", _template_lastmod("business.html"), "0.6", "monthly"),
         ]
         for slug in (
             "mot-checklist", "common-mot-failures", "when-is-mot-due",

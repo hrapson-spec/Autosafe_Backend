@@ -135,3 +135,29 @@ async def send_email(
 def is_configured() -> bool:
     """Check if email service is configured."""
     return bool(RESEND_API_KEY) or EMAIL_DRY_RUN
+
+
+async def send_b2b_enquiry_notification(
+    to_email: str,
+    enquiry_id: str,
+    name: str,
+    work_email: str,
+    company: str,
+    segment: str,
+    monthly_volume: str,
+    notes: Optional[str] = None,
+) -> bool:
+    """Notify the owner of a /business enquiry (WP8). Returns False on failure."""
+    from email_templates import generate_b2b_enquiry_notification
+
+    content = generate_b2b_enquiry_notification(
+        enquiry_id=enquiry_id, name=name, work_email=work_email, company=company,
+        segment=segment, monthly_volume=monthly_volume, notes=notes,
+    )
+    return await send_email(
+        to_email=to_email,
+        subject=content["subject"],
+        html_body=content["html"],
+        text_body=content["text"],
+        tags={"type": "b2b_enquiry"},
+    )

@@ -14,7 +14,7 @@
     "App.tsx": {
       "sha256": "86ccb2ca4c43c6a5342cf30b834d413357b5e0764c51c42af5b7644c3019bf64",
       "significant_revision": "2026-10-02",
-      "reason": "Restore the original homepage subtitle and Free & instant badge at the owner\u2019s instruction",
+      "reason": "Restore the original homepage subtitle and Free & instant badge at the owner’s instruction",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
@@ -82,13 +82,13 @@
       }
     },
     "seo_pages.py": {
-      "sha256": "d4bb83eb3299dd9635fbff909a7a71d3067cc269911e316ddf4656d3b4a31bde",
+      "sha256": "0dd2b3eacabb48ec570b5c5d1019192d3c88c0aa288208cc0e4d23f8febd1f64",
       "significant_revision": "2026-07-11",
       "reason": "f34319e 2026-07-11: retired local/insight pages; reworded Python-built page text (404 messages, link selection)",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
-        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
+        "reason": "contact-email Jinja global and /business sitemap entry"
       }
     },
     "templates/seo_base.html": {
@@ -252,13 +252,13 @@
       }
     },
     "static/privacy.html": {
-      "sha256": "b144d6e26c5729795fb49b01886e6ad23b684a20c2aa1a0ae2203ed819bde73b",
+      "sha256": "34d07ac2fc0efe4e0f075418a7bd708361f493a85df9ada7499cd9e529450f0c",
       "significant_revision": "2026-12-05",
-      "reason": "WP3: measurement-choices text updated (footer link, dismissible notice)",
+      "reason": "Contact centralised, measurement notice wording, and a Business enquiries section",
       "last_change": {
         "date": "2026-12-05",
         "significant": true,
-        "reason": "WP3: measurement-choices text updated (footer link, dismissible notice)"
+        "reason": "Contact centralised, measurement notice wording, and a Business enquiries section"
       }
     },
     "static/guides/mot-checklist.html": {
@@ -349,6 +349,16 @@
         "date": "2026-12-05",
         "significant": false,
         "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
+      }
+    },
+    "templates/business.html": {
+      "sha256": "6c60901bc96b7265584867a29b13f839be720b75acf88426b80331980ff2fb50",
+      "significant_revision": "2026-12-05",
+      "reason": "New /business page for business and API-access enquiries",
+      "last_change": {
+        "date": "2026-12-05",
+        "significant": true,
+        "reason": "New /business page for business and API-access enquiries"
       }
     }
   }
