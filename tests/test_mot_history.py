@@ -83,22 +83,27 @@ class TestMapper(unittest.TestCase):
             "Headlamp aim too high": "lamps",
             "Number plate lamp inoperative": "lamps",
             "Exhaust has a minor leak": "body",
-            "Excessive corrosion in a prescribed area": "body",
+            # "prescribed area" appears under suspension, steering, body and
+            # seat-belt items alike, so a bare corrosion text is ambiguous.
+            "Excessive corrosion in a prescribed area": None,
         }
         for text, expected in cases.items():
             self.assertEqual(mot_history.map_defect_to_component(text), expected, text)
 
     def test_reviewed_false_matches_are_unmapped(self):
         # Verified false matches of the earlier mapper (bare light/strut/CO).
-        self.assertEqual(
-            mot_history.map_defect_to_component("Underside has light surface corrosion"), "body"
+        # Corrosion alone names no component (DVSA corrosion texts are
+        # spread across brakes, suspension, steering and body).
+        self.assertIsNone(
+            mot_history.map_defect_to_component("Underside has light surface corrosion")
         )
         self.assertIsNone(
             mot_history.map_defect_to_component(
                 "Exhaust emissions carbon monoxide content exceeds the manufacturer's specified limit"
             )
         )
-        self.assertIsNone(mot_history.map_defect_to_component("Tailgate gas struts weak"))
+        # A tailgate is a DVSA "Body, chassis, structure" item.
+        self.assertEqual(mot_history.map_defect_to_component("Tailgate gas struts weak"), "body")
         self.assertIsNone(mot_history.map_defect_to_component("Spring washer missing from seat mounting"))
         self.assertIsNone(mot_history.map_defect_to_component("Wheel nut missing"))
         self.assertIsNone(mot_history.map_defect_to_component("Light fitting inside cabin loose"))
@@ -140,18 +145,21 @@ class TestMapper(unittest.TestCase):
             ("Exhaust system has a minor leak of exhaust gases", "body"),
             ("Offside Sill has some corrosion", "body"),
             ("Front bumper insecure but not likely to cause injury", "body"),
-            ("Seat belt webbing frayed", "body"),
+            ("Front bumpers insecure", "body"),
             # negatives: must stay unmapped
             ("Exhaust smoke excessive", None),
             ("Malfunction indicator lamp inoperative", None),
             ("Catalytic converter missing", None),
             ("Oil leak, not excessive", None),
-            ("Boot lid release not working", None),
+            # DVSA files seat belts in their own section, not under body.
+            ("Seat belt webbing frayed", None),
+            ("Boot lid release not working", "body"),
             ("Engine mount light play", None),
             ("Tyre near the brake pipe", None),
             ("Clutch slave cylinder leaking", None),
             ("Wheel bearing noisy", None),
-            ("Horn not working", None),
+            # The horn is a DVSA "Lamps, reflectors and electrical equipment" item.
+            ("Horn not working", "lamps"),
         ]
         self.assertGreaterEqual(len(cases), 20)
         for text, expected in cases:
@@ -180,6 +188,114 @@ class TestMapper(unittest.TestCase):
         self.assertIsNone(mot_history.map_defect_to_component("Tyre near the brake pipe"))
         for empty in (None, "", "   ", 42):
             self.assertIsNone(mot_history.map_defect_to_component(empty))
+
+
+# ---------------------------------------------------------------------------
+# Mapper regression cases taken from the real DVSA item lookups
+# (03_reference/lookups/dft_item_detail_extract.csv + dft_item_group_extract.csv,
+# test class 4) -- SITE_SPEC_20261205 mapper check. Expected category is the
+# DVSA top-level inspection section of the item (Brakes, Steering, Suspension,
+# Tyres, Visibility / Driver's View, Lamps+Electrical, Body+Chassis); texts in
+# any other section (seat belts, wheels, emissions, towing-free tricycles,
+# not-tested items) must map to None. Each text is also run with a location
+# prefix and a section reference, the way the DVSA API renders them.
+# ---------------------------------------------------------------------------
+
+_REAL_POSITIVE = [
+    ("Service brake efficiency below minimum requirement", "brakes"),
+    ("Brakes imbalance across an axle such that the braking effort from any wheel is less than 70% of the maximum effort recorded from the other wheel on the same axle.", "brakes"),
+    ("Brake servo defective or ineffective", "brakes"),
+    ("Electronic stability control wheel speed sensor excessively damaged", "brakes"),
+    ("Air and vacuum systems Servos defective or ineffective", "brakes"),
+    ("Steering box has relative movement to chassis/bodywork", "steering"),
+    ("Steering rams body damaged", "steering"),
+    ("Drag link end ball joint has excessive play", "steering"),
+    ("Steering box drop arm likely to become detached", "steering"),
+    ("A shock absorber damaged to the extent that it does not function or showing signs of severe leakage", "suspension"),
+    ("Torsion bar insecure at an end fixing", "suspension"),
+    ("Axle has excessive vertical movement between stub axle and axle beam", "suspension"),
+    ("Swivel pins and bushes swivel pin and/or bush excessively worn", "suspension"),
+    ("Valve stem seriously misaligned", "tyres"),
+    ("Condition has a cut in excess of the requirements deep enough to reach the ply or cords", "tyres"),
+    ("A tyre not fitted in compliance with the manufacturers sidewall instruction", "tyres"),
+    ("Tread depth tread depth below requirements of 1.6mm", "tyres"),
+    ("Windscreen or window damaged or seriously discoloured and affecting the driver's view of the road or of an obligatory external mirror", "visibility"),
+    ("Wiper blade defective", "visibility"),
+    ("Indirect vision devices missing", "visibility"),
+    ("Washers provides insufficient washer liquid", "visibility"),
+    ("Headlamp reflector or lens seriously defective or missing", "lamps"),
+    ("Side repeaters missing", "lamps"),
+    ("Horn not working properly", "lamps"),
+    ("Battery(ies) insecure but not likely to fall from carrier", "lamps"),
+    ("Reflector not securely attached", "lamps"),
+    ("Chassis condition is deformed and structural rigidity is significantly reduced", "body"),
+    ("A towbar component damaged, defective or fractured", "body"),
+    ("A bootlid, tailgate, dropside, loading door or access panel cannot be secured in the closed position", "body"),
+    ("Exhaust system has a major leak of exhaust gases", "body"),
+    ("Pillar pillar insecure", "body"),
+]
+
+# Texts that the mapper used to put in a WRONG category (or that have no
+# report category) and must now stay unmapped.
+_REAL_NEGATIVE = [
+    # ball joint alone: steering and suspension items both use the words.
+    "Ball joint has excessive play",
+    "Ball joint dust cover missing",
+    # sub-frame defects are filed under suspension and body about equally.
+    "Sub-frame corroded and seriously weakened",
+    "Sub-frame condition is fractured and structural rigidity is significantly reduced",
+    # a bare corrosion / prescribed-area text names no component.
+    "Prescribed areas prescribed area is excessively corroded",
+    "Linkage excessively corroded and seriously weakened",
+    "Pipes and hoses excessively corroded",
+    "Full power hydraulic systems has minor corrosion",
+    # the chassis is only the place the component is attached to.
+    "A spring insecurely attached to chassis or axle",
+    "Clearance has inadequate clearance with the chassis",
+    # the bonnet latch is a driver's-view item, not body.
+    "Bonnet cannot be secured in the closed position",
+    "Bonnet primary retaining device insecure",
+    # seat-belt and emissions-section items have no report category.
+    "Anchorages does not use the standard seat belt mounting bolts and washers",
+    "The strength or continuity of the load bearing structure within 30cm of any seat belt anchorage (a 'prescribed area') is significantly reduced or inadequately repaired",
+    "Exhaust gas recirculation valve obviously defective",
+    # wheel (not tyre) items, items not tested, and gauge/coupling indicators.
+    "Condition tyre retaining ring not correctly fitted",
+    "Headlamp aim not tested",
+    "Brake performance not tested",
+    "Coupling coupling indicator not working",
+    "Low pressure warning gauge or indicator malfunctioning or defective",
+    # wiring shared by two systems.
+    "Electrical wiring connectors for braking disconnected",
+    "Electrical wiring connectors for steering disconnected",
+    # the phrase says where the defect was noticed, not what it is.
+    "Pipes stretched (found during steering lock to lock check)",
+]
+
+_LOCATIONS = ("", "Nearside Front ", "Offside Rear ")
+_REFS = ("", " (1.1.14 (a) (ii))", " (5.2.3 (e))")
+
+
+class TestMapperRealDvsaTexts(unittest.TestCase):
+
+    def test_real_texts_map_to_their_dvsa_section_with_prefix_and_reference(self):
+        self.assertGreaterEqual(len(_REAL_POSITIVE), 30)
+        for text, expected in _REAL_POSITIVE:
+            for loc in _LOCATIONS:
+                for ref in _REFS:
+                    shown = f"{loc}{text}{ref}"
+                    self.assertEqual(mot_history.map_defect_to_component(shown), expected, shown)
+
+    def test_previously_wrong_or_categoryless_real_texts_are_unmapped(self):
+        for text in _REAL_NEGATIVE:
+            for loc in _LOCATIONS:
+                for ref in _REFS:
+                    shown = f"{loc}{text}{ref}"
+                    self.assertIsNone(mot_history.map_defect_to_component(shown), shown)
+
+    def test_wiring_naming_two_systems_is_unmapped_but_plain_electrical_is_lamps(self):
+        self.assertEqual(mot_history.map_defect_to_component("Electrical wiring damaged"), "lamps")
+        self.assertIsNone(mot_history.map_defect_to_component("Steering wiring excessively damaged"))
 
 
 # ---------------------------------------------------------------------------
