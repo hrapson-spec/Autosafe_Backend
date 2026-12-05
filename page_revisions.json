@@ -262,13 +262,13 @@
       }
     },
     "static/privacy.html": {
-      "sha256": "046fec12007b0e5f9d21a8c040817046a9d3594820357a37430c46cb73835008",
+      "sha256": "4ac84643110191803276769b49dd54ba7511de51da9d01efb8f6a604b94e66e3",
       "significant_revision": "2026-12-05",
-      "reason": "Privacy notice: contact centralised, measurement notice dismissal, form convenience storage and Business enquiries section",
+      "reason": "Privacy notice: saved MOT test list, Business enquiries, contact, notice dismissal and form storage",
       "last_change": {
         "date": "2026-12-05",
         "significant": true,
-        "reason": "Privacy notice: contact centralised, measurement notice dismissal, form convenience storage and Business enquiries section"
+        "reason": "Privacy notice: saved MOT test list, Business enquiries, contact, notice dismissal and form storage"
       }
     },
     "static/guides/mot-checklist.html": {

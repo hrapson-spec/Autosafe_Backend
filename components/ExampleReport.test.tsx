@@ -39,4 +39,18 @@ describe('ExampleReport component', () => {
     expect(screen.getByTestId('example-check-own-car')).toHaveAttribute('href', '/');
     expect(document.body.textContent).not.toMatch(/ZZ99\s?ZZZ/);
   });
+
+  it('shows the full experience: evidence chips, expected repair bill and a six-test history', () => {
+    render(
+      <HelmetProvider>
+        <MemoryRouter>
+          <ExampleReport />
+        </MemoryRouter>
+      </HelmetProvider>,
+    );
+    expect(screen.getAllByText('Failed here before').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('repair-cost-summary')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Recorded MOT history & advisories' })).toBeInTheDocument();
+    expect(screen.getByText('6 tests: 5 passed, 1 failed')).toBeInTheDocument();
+  });
 });
