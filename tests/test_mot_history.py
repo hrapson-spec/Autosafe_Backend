@@ -93,9 +93,11 @@ class TestMapper(unittest.TestCase):
     def test_reviewed_false_matches_are_unmapped(self):
         # Verified false matches of the earlier mapper (bare light/strut/CO).
         # Corrosion alone names no component (DVSA corrosion texts are
-        # spread across brakes, suspension, steering and body).
-        self.assertIsNone(
-            mot_history.map_defect_to_component("Underside has light surface corrosion")
+        # spread across brakes, suspension, steering and body); "light" here
+        # is not a lamp. With "underside" named it is body (see the underside test).
+        self.assertIsNone(mot_history.map_defect_to_component("Light surface corrosion"))
+        self.assertEqual(
+            mot_history.map_defect_to_component("Underside has light surface corrosion"), "body"
         )
         self.assertIsNone(
             mot_history.map_defect_to_component(
@@ -182,6 +184,18 @@ class TestMapper(unittest.TestCase):
         )
         # Brake pipe corrosion: strong brakes beats weak corrosion.
         self.assertEqual(mot_history.map_defect_to_component("Brake pipe corroded"), "brakes")
+
+    def test_tester_typed_underside_corrosion_is_body_unless_a_component_is_named(self):
+        self.assertEqual(mot_history.map_defect_to_component("Underside corroded"), "body")
+        self.assertEqual(
+            mot_history.map_defect_to_component("Corrosion to underside of vehicle"), "body"
+        )
+        self.assertEqual(
+            mot_history.map_defect_to_component("Brake pipes on underside corroded"), "brakes"
+        )
+        self.assertEqual(
+            mot_history.map_defect_to_component("Underside: rear suspension bushes perished"), "suspension"
+        )
 
     def test_ambiguous_or_unknown_is_unmapped(self):
         self.assertIsNone(mot_history.map_defect_to_component("Oil leak, not excessive"))

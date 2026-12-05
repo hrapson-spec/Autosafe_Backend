@@ -151,6 +151,10 @@ _STRONG: Dict[str, "re.Pattern[str]"] = {
 }
 _WEAK: Dict[str, "re.Pattern[str]"] = {
     "suspension": re.compile(r"\bbush(?:es)?\b|\bbushing\b"),
+    # "Underside corroded" is a common tester-typed advisory (not a standard
+    # DVSA text, so absent from the scoring corpus). Weak: any specific
+    # component noun ("brake pipes on underside corroded") still wins.
+    "body": re.compile(r"\bunderside\b"),
 }
 
 
