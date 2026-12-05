@@ -82,6 +82,7 @@ TRACKED_SOURCES: tuple[str, ...] = (
     "templates/seo_model_age.html",
     "templates/seo_component.html",
     "templates/business.html",
+    "templates/guides_index.html",
     "static/terms.html",
     "static/privacy.html",
     "static/guides/mot-checklist.html",
