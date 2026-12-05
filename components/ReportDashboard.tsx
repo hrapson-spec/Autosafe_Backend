@@ -274,7 +274,7 @@ const ReportDashboard: React.FC<ReportDashboardProps> = ({ report, postcode, onR
             <Mail className="h-4 w-4 text-slate-500" aria-hidden="true" />
             <span className="text-sm font-medium text-slate-700">Email me this report</span>
           </div>
-          <div className="flex w-full flex-grow gap-2 sm:w-auto">
+          <div className="flex w-full min-w-0 max-w-full flex-grow gap-2 sm:w-auto">
             <input
               type="email"
               placeholder="your@email.com"

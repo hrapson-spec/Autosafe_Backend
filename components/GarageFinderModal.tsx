@@ -215,6 +215,17 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
     };
   }, [isOpen]);
 
+  // While this aria-modal dialog is open the cookie banner must not sit over it
+  // (it would cover the submit button). The consent CSS hides the banner while
+  // this attribute is present and it returns when the dialog closes. Hiding is
+  // presentational only: it records no consent decision.
+  useEffect(() => {
+    if (!isOpen) return;
+    const root = document.documentElement;
+    root.setAttribute('data-as-modal-open', '');
+    return () => root.removeAttribute('data-as-modal-open');
+  }, [isOpen]);
+
   // Handle Escape key
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {

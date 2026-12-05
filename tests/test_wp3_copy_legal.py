@@ -206,3 +206,19 @@ def test_cookie_banner_is_compact_and_identical_across_the_three_gates():
         text = read(rel)
         assert "We use optional cookies to measure advertising conversions. None are set unless you accept." in text
         assert "autosafe_consent" in text
+
+
+def test_cookie_banner_reserves_space_and_steps_aside_for_modals_and_the_measurement_panel():
+    """SITE_SPEC QA fixes A1-A3: the banner publishes --consent-h on <html> (and removes it on a
+    choice), pads the page by it, hides while an aria-modal dialog is open, and the measurement
+    panel sits above it. None of this touches the consent decision or the tag-loading path."""
+    for rel in ("static/consent.js", "index.html", "templates/seo_base.html"):
+        text = read(rel)
+        assert "body{padding-bottom:var(--consent-h,0px)}" in text, rel
+        assert "html[data-as-modal-open] #consent-banner{visibility:hidden}" in text, rel
+        assert "setProperty('--consent-h'" in text and "removeProperty('--consent-h')" in text, rel
+        assert "new ResizeObserver(update)" in text, rel
+    landing = read("static/acquisition-landing.js")
+    assert "bottom:calc(12px + var(--consent-h,0px))" in landing
+    assert "@media (min-width:900px){#autosafe-measurement-control{--consent-h:0px}}" in landing
+    assert "data-as-modal-open" in read("components/GarageFinderModal.tsx")

@@ -222,6 +222,15 @@ describe('ReportDashboard final layout', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('lets the email-report input row shrink inside its flex parent (768px overflow regression)', () => {
+    // SITE_SPEC QA F6: the "Send" row overflowed the page by 49px at 768px. jsdom does no layout,
+    // so the class contract is pinned here; the pixel check is e2e/consent-layout.spec.ts.
+    render(<ReportDashboard report={fixtureExactHigh} onReset={vi.fn()} />);
+    const row = within(screen.getByText('Email me this report').closest('form') as HTMLFormElement)
+      .getByPlaceholderText('your@email.com').parentElement!;
+    expect(row).toHaveClass('min-w-0', 'max-w-full', 'flex-grow');
+  });
+
   it('submits the email report but filters a retired results-page assignment from metadata', async () => {
     const user = userEvent.setup();
     localStorage.setItem(EXPERIMENTS_KEY, JSON.stringify({ results_page_v1: 'treatment' }));
