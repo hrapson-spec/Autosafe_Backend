@@ -16,10 +16,11 @@
     .b2b-lede { font-size: 1.125rem; color: var(--text-secondary); }
     .b2b-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.5rem 0 0.5rem; }
     .b2b-btn { display: inline-block; padding: 0.75rem 1.25rem; border-radius: 8px; font-weight: 700; text-decoration: none; border: 2px solid #1a1a1a; cursor: pointer; font-size: 1rem; font-family: inherit; }
-    .b2b-btn-primary { background: #1a1a1a; color: #fff; }
-    .b2b-btn-primary:hover { background: #374151; }
-    .b2b-btn-secondary { background: transparent; color: #1a1a1a; }
-    .b2b-btn-secondary:hover { background: #e2e8f0; }
+    /* Pseudo-class selectors so these outrank seo_base's global a:hover colour. */
+    .b2b-btn-primary, .b2b-btn-primary:visited, .b2b-btn-primary:hover, .b2b-btn-primary:focus { background: #1a1a1a; color: #fff; }
+    .b2b-btn-primary:hover, .b2b-btn-primary:focus { background: #374151; color: #fff; }
+    .b2b-btn-secondary, .b2b-btn-secondary:visited, .b2b-btn-secondary:hover, .b2b-btn-secondary:focus { background: transparent; color: #1a1a1a; }
+    .b2b-btn-secondary:hover, .b2b-btn-secondary:focus { background: #e2e8f0; color: #1a1a1a; }
     .b2b-btn:focus-visible, .b2b-field input:focus-visible, .b2b-field select:focus-visible, .b2b-field textarea:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
     .b2b-note { font-size: 0.875rem; color: var(--text-secondary); }
     .b2b-cards { display: grid; gap: 1rem; margin: 1rem 0 2rem; }
@@ -153,8 +154,8 @@
             <textarea id="b2b-notes" name="notes" rows="4" maxlength="2000">{{ values.get('notes', '') }}</textarea>
         </div>
         <div class="b2b-hp" aria-hidden="true">
-            <label for="b2b-website">Leave this field empty</label>
-            <input id="b2b-website" name="website" type="text" tabindex="-1" autocomplete="off" value="">
+            <label for="b2b-hp-field">Leave this field empty</label>
+            <input id="b2b-hp-field" name="hp_field" type="text" tabindex="-1" autocomplete="off" value="">
         </div>
         <button type="submit" class="b2b-btn b2b-btn-primary">Send enquiry</button>
         <p class="b2b-note">Prefer email? Write to <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
@@ -167,7 +168,7 @@
   var errBox = document.getElementById('b2b-errors');
   if (errBox) { errBox.focus(); }
   if (!form || !window.fetch) { return; }
-  var FIELDS = ['name', 'work_email', 'company', 'segment', 'monthly_volume', 'notes', 'website'];
+  var FIELDS = ['name', 'work_email', 'company', 'segment', 'monthly_volume', 'notes', 'hp_field'];
   var contact = form.querySelector('a[href^="mailto:"]');
   var contactAddress = contact ? contact.textContent : '';
 

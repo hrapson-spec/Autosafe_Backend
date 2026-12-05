@@ -242,13 +242,13 @@
       }
     },
     "templates/business.html": {
-      "sha256": "7e55c900aeea1032699aa672bcfbc75699ae9c261b2e81130988fdf2c31215f6",
+      "sha256": "8cbb4b71e7fc8cd63b4574beeaea61a1086cb6c490ead79f62d6122f8e6e8d79",
       "significant_revision": "2026-12-05",
       "reason": "New /business page for business and API-access enquiries",
       "last_change": {
         "date": "2026-12-05",
-        "significant": true,
-        "reason": "New /business page for business and API-access enquiries"
+        "significant": false,
+        "reason": "button hover/focus text colour and honeypot field rename; no change to page copy"
       }
     },
     "templates/guides_index.html": {
