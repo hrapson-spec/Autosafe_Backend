@@ -8,7 +8,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MOT Failure Rates by Car: How to Read the Data | AutoSafe</title>
-    <meta name="description" content="Understand comparable-vehicle MOT failure rates, age bands, sample sizes and component patterns using AutoSafe's 148,509,908-record DVSA comparison artifact.">
+    <meta name="description" content="Understand comparable-vehicle MOT failure rates, age bands, sample sizes and component patterns using AutoSafe's 148,509,908-test recorded DVSA dataset.">
     <meta property="og:title" content="MOT Failure Rates by Car: How to Read the Data">
     <meta property="og:description" content="A primary-data guide to comparable-vehicle MOT failure rates, evidence scope and limitations.">
     <meta property="og:type" content="article">
@@ -47,7 +47,7 @@
         {
           "@type": "Question",
           "name": "What is the dataset-wide recorded failure rate?",
-          "acceptedAnswer": {"@type": "Answer", "text": "The checked-in AutoSafe artifact contains 148,509,908 recorded tests and 39,969,903 failures, a dataset-wide rate of 26.9%. The source-record coverage period is not established here; this is not a current annual UK rate or a percentage of unique cars."}
+          "acceptedAnswer": {"@type": "Answer", "text": "The recorded DVSA dataset AutoSafe uses contains 148,509,908 tests and 39,969,903 failures, a dataset-wide rate of 26.9%. The source-record coverage period is not established here; this is not a current annual UK rate or a percentage of unique cars."}
         },
         {
           "@type": "Question",
@@ -87,7 +87,7 @@
 
             <h1>MOT Failure Rates by Car: How to Read the Data</h1>
 
-            <p>AutoSafe's comparison artifact contains aggregated official MOT records grouped by model family, age band and mileage band. Those records can show how groups performed historically. They cannot establish the present condition or next result of one submitted vehicle.</p>
+            <p>AutoSafe's recorded DVSA dataset contains aggregated official MOT records grouped by model family, age band and mileage band. Those records can show how groups performed historically. They cannot establish the present condition or next result of one submitted vehicle.</p>
 
             <div class="stat-grid">
                 <div class="stat"><strong>148,509,908</strong><span>recorded tests</span></div>
@@ -124,7 +124,7 @@
 
             <h2>Methodology and provenance</h2>
 
-            <p>The primary artifact is <code>prod_data_clean.csv.gz</code>. Its 254,145 cohort rows sum to 148,509,908 tests and 39,969,903 failures. The dataset-wide rate uses total recorded failures divided by total recorded tests. Those totals count tests, not unique vehicles. The underlying record coverage period is not established here. The release claim sweep recalculates the totals from the gzip CSV and fails if the contract metadata or public dataset-size claim drifts.</p>
+            <p>The historical MOT dataset groups recorded tests into 254,145 cohort rows, which sum to 148,509,908 tests and 39,969,903 failures. The dataset-wide rate uses total recorded failures divided by total recorded tests. Those totals count tests, not unique vehicles. The underlying record coverage period is not established here. The published totals are re-checked against the dataset before each release.</p>
 
             <div class="faq-section">
                 <h2>Frequently Asked Questions</h2>
@@ -158,7 +158,7 @@
         <footer class="app-footer">
             <p>Contains public sector information licensed under the Open Government Licence v3.0.</p>
             <p>Independent comparison service; not official government advice.</p>
-            <div class="footer-links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:autosafehq@gmail.com">Contact</a></div>
+            <div class="footer-links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:autosafehq@gmail.com">Contact</a><a href="/privacy#website-measurement" data-measurement-choices>Measurement choices</a></div>
         </footer>
     </div>
 </body>
