@@ -86,6 +86,11 @@ _NO_COMPONENT = re.compile(
 #    exception: that phrase names a lamp circuit;
 #  - "<pressure|fuel|oil|...> indicator" is a dashboard gauge, not a lamp.
 _STRIP_PATTERNS = [
+    # The engine malfunction indicator is an emissions item (manual 8.2), not a lamp.
+    re.compile(r"\b(?:engine management|malfunction indicator|engine warning)\s+(?:lamps?|lights?)"
+               r"(?:\s+(?:is\s+)?(?:flashing|illuminated|lit|on|inoperative))?\b"),
+    # A ball-joint (dust) boot is part of the joint, not a car boot (body).
+    re.compile(r"\b(?:ball joint\s+(?:dust\s+)?|dust\s+)boots?\b"),
     re.compile(r"\b(?:brake|stop)\s+(?:lamps?|lights?)\b"),
     re.compile(r"(?<!hazard )\bwarning\s+(?:lamps?|lights?|indicators?)\b"),
     re.compile(r"\b(?:pressure|monitoring|fuel|oil|temperature|service)\s+indicators?\b"),
@@ -152,9 +157,11 @@ _STRONG: Dict[str, "re.Pattern[str]"] = {
 _WEAK: Dict[str, "re.Pattern[str]"] = {
     "suspension": re.compile(r"\bbush(?:es)?\b|\bbushing\b"),
     # "Underside corroded" is a common tester-typed advisory (not a standard
-    # DVSA text, so absent from the scoring corpus). Weak: any specific
-    # component noun ("brake pipes on underside corroded") still wins.
-    "body": re.compile(r"\bunderside\b"),
+    # DVSA text, so absent from the scoring corpus). Only with a corrosion
+    # word: "Under-trays fitted obscuring some underside components" and
+    # "Oil leak on underside of engine" name no body defect. Weak: any
+    # specific component noun ("brake pipes on underside corroded") wins.
+    "body": re.compile(r"\bunderside\b.*\bcorro|\bcorro.*\bunderside\b"),
 }
 
 
