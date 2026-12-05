@@ -4,6 +4,7 @@ import {
   isReportV2,
   isReportMileageV2,
   isOdometerReadingV2,
+  isMotHistoryV2,
   isCohortEvidenceV2,
   isRiskLookupV2,
   VALID_MATCH_SCOPES,
@@ -735,5 +736,65 @@ describe('isRiskLookupV2', () => {
 
   it('rejects an unrecognised prediction_source enum value', () => {
     expect(isRiskLookupV2({ ...validPopulationExact, prediction_source: 'population_regional' })).toBe(false);
+  });
+});
+
+describe('additive MOT history / component evidence fields (R11)', () => {
+  const history = fixtureExactHigh.mot_history!;
+  const withHistory = (mot_history: unknown) => ({ ...fixtureExactHigh, mot_history }) as unknown;
+  const withItem = (patch: Record<string, unknown>) =>
+    ({
+      ...fixtureExactHigh,
+      components: { available: true, items: [{ key: 'brakes', label: 'Brakes', risk: 0.1, ...patch }] },
+    }) as unknown;
+
+  it('accepts reports with the new fields and without them (old shape)', () => {
+    expect(isReportV2(fixtureExactHigh)).toBe(true);
+    expect(isReportV2(fixtureLegacyEstimated2_0)).toBe(true);
+    expect(fixtureLegacyEstimated2_0.mot_history).toBeUndefined();
+    expect(isReportV2(withHistory(null))).toBe(true);
+    const { mot_history: _omitted, ...without } = fixtureExactHigh;
+    expect(isReportV2(without)).toBe(true);
+  });
+
+  it('accepts an empty-history report (available, zero tests)', () => {
+    expect(
+      isMotHistoryV2({ available: true, total_tests: 0, passed: 0, failed: 0, mileage_anomaly: false, tests: [] })
+    ).toBe(true);
+  });
+
+  it('rejects malformed mot_history when present', () => {
+    expect(isReportV2(withHistory({ ...history, total_tests: '3' }))).toBe(false);
+    expect(isReportV2(withHistory({ ...history, passed: 3, failed: 1 }))).toBe(false); // > total
+    expect(isReportV2(withHistory({ ...history, latest_odometer_unit: 'furlongs' }))).toBe(false);
+    expect(isReportV2(withHistory({ ...history, latest_odometer_unit: null }))).toBe(false); // value without unit
+    expect(isReportV2(withHistory({ ...history, mileage_anomaly: undefined }))).toBe(false);
+    expect(isReportV2(withHistory({ ...history, available: false }))).toBe(false); // unavailable carries tests
+    expect(isReportV2(withHistory({ ...history, tests: Array(41).fill(history.tests[2]) }))).toBe(false);
+    expect(
+      isReportV2(withHistory({ ...history, tests: [{ ...history.tests[0], completed_date: '18/04/2026' }] }))
+    ).toBe(false);
+    expect(
+      isReportV2(withHistory({ ...history, tests: [{ ...history.tests[0], defects: [{ type: 'ADVISORY', text: 'x' }] }] }))
+    ).toBe(false);
+    expect(
+      isReportV2(
+        withHistory({
+          ...history,
+          tests: [{ ...history.tests[0], defects: [{ type: 'ADVISORY', text: 'y'.repeat(301), dangerous: false }] }],
+        })
+      )
+    ).toBe(false);
+  });
+
+  it('validates component evidence fields when present, tolerates absence/null', () => {
+    expect(isReportV2(withItem({}))).toBe(true);
+    expect(isReportV2(withItem({ typical_cost_gbp: null, recent_advisories: null, failed_before: null }))).toBe(true);
+    expect(isReportV2(withItem({ typical_cost_gbp: { min: 10, max: 5 } }))).toBe(false);
+    expect(isReportV2(withItem({ typical_cost_gbp: { min: -1, max: 5 } }))).toBe(false);
+    expect(isReportV2(withItem({ recent_advisories: Array(6).fill('a') }))).toBe(false);
+    expect(isReportV2(withItem({ recent_advisories: ['a'.repeat(201)] }))).toBe(false);
+    expect(isReportV2(withItem({ recent_advisories: [1] }))).toBe(false);
+    expect(isReportV2(withItem({ failed_before: 'yes' }))).toBe(false);
   });
 });

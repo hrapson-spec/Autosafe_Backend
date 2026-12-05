@@ -329,7 +329,61 @@ export interface ReportRiskV2 {
 export interface ComponentRiskItemV2 {
   key: string;
   label: string;
+  /** Ordering key only -- the UI must not print it as a percentage (R4). */
   risk: number;
+  /** Additive (R11): indicative UK garage price range, whole GBP. */
+  typical_cost_gbp?: CostRangeV2 | null;
+  /** Additive: advisory texts from the latest MOT test (at most 5, each at
+   * most 200 chars) mapped to this component. null/absent = not evaluated;
+   * [] = evaluated, none found. */
+  recent_advisories?: string[] | null;
+  /** Additive: a failure-type defect mapped to this component appears in any
+   * recorded test. null/absent = not evaluated; false = none recorded. */
+  failed_before?: boolean | null;
+}
+
+/** Indicative GBP price range. Mirrors report_contract.CostRange. */
+export interface CostRangeV2 {
+  min: number;
+  max: number;
+}
+
+/** One defect line from a recorded MOT test. Mirrors report_contract.MotDefect. */
+export interface MotDefectV2 {
+  /** DVSA type, upper-cased: ADVISORY, MINOR, MAJOR, DANGEROUS, FAIL, PRS, USER ENTERED... */
+  type: string;
+  text: string;
+  dangerous: boolean;
+}
+
+/** One recorded MOT test. Mirrors report_contract.MotTestRecord. */
+export interface MotTestRecordV2 {
+  /** 'YYYY-MM-DD' */
+  completed_date: string;
+  /** DVSA result, upper-cased (PASSED / FAILED / ...). */
+  result: string;
+  odometer_value?: number | null;
+  odometer_unit?: string | null;
+  odometer_result_type?: string | null;
+  /** 'YYYY-MM-DD' */
+  expiry_date?: string | null;
+  defects: MotDefectV2[];
+}
+
+/** Recorded MOT history (real DVSA data only; null/absent for demo data and
+ * for reports persisted before this field existed). Mirrors
+ * report_contract.MotHistory. */
+export interface MotHistoryV2 {
+  available: boolean;
+  total_tests: number;
+  passed: number;
+  failed: number;
+  latest_odometer?: number | null;
+  latest_odometer_unit?: 'mi' | 'km' | null;
+  avg_annual_miles?: number | null;
+  mileage_anomaly: boolean;
+  /** Newest first, at most 40. */
+  tests: MotTestRecordV2[];
 }
 
 /** Component-level risk breakdown, if any is available. Mirrors
@@ -376,6 +430,8 @@ export interface ReportV2 {
   prediction_source: PredictionSource;
   vehicle_data_source: VehicleDataSource;
   note: string | null;
+  /** Additive (R11); absent on payloads persisted before this field existed. */
+  mot_history?: MotHistoryV2 | null;
 }
 
 /** Standard error body for the v2 report API. Mirrors report_contract.ErrorEnvelope. */

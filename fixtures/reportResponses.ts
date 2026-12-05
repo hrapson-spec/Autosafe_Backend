@@ -60,9 +60,25 @@ export const fixtureExactHigh: ReportV2 = {
   components: {
     available: true,
     items: [
-      { key: 'brakes', label: 'Brakes', risk: 0.18 },
-      { key: 'tyres', label: 'Tyres', risk: 0.09 },
-      { key: 'suspension', label: 'Suspension', risk: 0.07 },
+      // The three evidence fields are additive (R11); the other fixtures
+      // below deliberately keep the old shape (no such keys) to prove replay.
+      {
+        key: 'brakes',
+        label: 'Brakes',
+        risk: 0.18,
+        typical_cost_gbp: { min: 80, max: 350 },
+        recent_advisories: ['Nearside Front Brake pad(s) wearing thin (1.1.13 (a) (ii))'],
+        failed_before: false,
+      },
+      {
+        key: 'tyres',
+        label: 'Tyres',
+        risk: 0.09,
+        typical_cost_gbp: { min: 60, max: 200 },
+        recent_advisories: [],
+        failed_before: true,
+      },
+      { key: 'suspension', label: 'Suspension', risk: 0.07, typical_cost_gbp: { min: 150, max: 600 } },
     ],
   },
   repair_estimate: {
@@ -77,6 +93,47 @@ export const fixtureExactHigh: ReportV2 = {
   prediction_source: 'postgres',
   vehicle_data_source: 'dvsa',
   note: null,
+  mot_history: {
+    available: true,
+    total_tests: 3,
+    passed: 2,
+    failed: 1,
+    latest_odometer: 62411,
+    latest_odometer_unit: 'mi',
+    avg_annual_miles: 10400,
+    mileage_anomaly: false,
+    tests: [
+      {
+        completed_date: '2026-04-18',
+        result: 'PASSED',
+        odometer_value: 62411,
+        odometer_unit: 'mi',
+        odometer_result_type: 'READ',
+        expiry_date: '2027-04-18',
+        defects: [
+          { type: 'ADVISORY', text: 'Nearside Front Brake pad(s) wearing thin (1.1.13 (a) (ii))', dangerous: false },
+        ],
+      },
+      {
+        completed_date: '2025-04-17',
+        result: 'FAILED',
+        odometer_value: 51800,
+        odometer_unit: 'mi',
+        odometer_result_type: 'READ',
+        expiry_date: null,
+        defects: [{ type: 'MAJOR', text: 'Offside Front Tyre worn below the legal limit', dangerous: false }],
+      },
+      {
+        completed_date: '2024-04-17',
+        result: 'PASSED',
+        odometer_value: 41600,
+        odometer_unit: 'mi',
+        odometer_result_type: 'READ',
+        expiry_date: '2025-04-16',
+        defects: [],
+      },
+    ],
+  },
 };
 
 export const fixtureVehiclePrediction: ReportV2 = {

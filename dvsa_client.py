@@ -72,6 +72,9 @@ class MOTTest:
     odometer_unit: Optional[str]  # 'mi', 'km', or None if DVSA omitted it
     test_number: str
     defects: List[Dict[str, Any]]  # Advisory/failure items
+    # DVSA odometerResultType ('READ', 'UNREADABLE', 'NO_ODOMETER'); None
+    # when DVSA omitted it. Defaulted so existing constructions keep working.
+    odometer_result_type: Optional[str] = None
 
 
 @dataclass
@@ -493,7 +496,8 @@ class DVSAClient:
                 # than trusting an assumed one.
                 odometer_unit=test_data.get('odometerUnit'),
                 test_number=test_data.get('motTestNumber', ''),
-                defects=defects or []
+                defects=defects or [],
+                odometer_result_type=test_data.get('odometerResultType'),
             )
             mot_tests.append(test)
 
