@@ -202,3 +202,13 @@ def test_guides_index_is_in_the_sitemap_and_the_revision_manifest(client):
     manifest = json.loads(read("page_revisions.json"))["files"]
     assert "templates/guides_index.html" in manifest
     assert manifest["templates/guides_index.html"]["last_change"]["significant"] is True
+
+
+def test_anchor_jumps_clear_the_sticky_header_on_every_surface():
+    """QA F4/F7: the sticky header is 61px tall, so in-page fragment jumps used to land under it.
+    Both the SPA stylesheet and the shared static/SEO stylesheet carry the same scroll-padding."""
+    spa = read("styles.css")
+    chrome = read("static/site-chrome.css")
+    pad = re.compile(r"html\s*\{\s*scroll-padding-top:\s*(\d+)px;\s*\}")
+    assert pad.search(spa) and pad.search(chrome)
+    assert pad.search(spa).group(1) == pad.search(chrome).group(1) == "69"  # 61px header + 8px

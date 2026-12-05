@@ -2,13 +2,13 @@
   "_rule": "lastmod = max(dataset artifact revision where the page renders dataset figures, significant_revision of every source that renders the page). significant_revision moves only when the author records a change as --significant (main content); boilerplate, footer, markup, styling, analytics and language-tag edits are --non-significant. No runtime clock is used.",
   "files": {
     "index.html": {
-      "sha256": "0733d1f2ae6d2e3c3a8477eea1ff7593d6ffd9b8d0289fdae87a3a3b07b32d6b",
+      "sha256": "b442bd9a511df91a15a54437802d9964c39bf13d38ac2f68e023b2ffdcec4b51",
       "significant_revision": "2026-10-02",
       "reason": "OA-002: align public result modes, remove unsupported age/category claims and correct sourced visibility and retest guidance",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
-        "reason": "Cookie banner reserves its own height (--consent-h), hides behind aria-modal dialogs, measurement panel stacks above it: layout only, no copy change"
+        "reason": "Cookie banner is a bottom bar at every size (no short-viewport top bar over the sticky header); layout only, no copy change"
       }
     },
     "App.tsx": {
@@ -92,13 +92,13 @@
       }
     },
     "templates/seo_base.html": {
-      "sha256": "f3d90be2841021a77f05d58d14986a214532aca25ae94f828d935b084daabb57",
+      "sha256": "4c5d098ec74145ec6490840c3206d23734b758523db2146ecdaea5f2f765bd5b",
       "significant_revision": "2026-02-06",
       "reason": "6b9ff53 2026-02-06: shared layout created; every later edit (disclaimer footer, nav/CTA copy, consent gate, styling, Umami tag, footer link targets, lang) is boilerplate",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
-        "reason": "Cookie banner reserves its own height (--consent-h), hides behind aria-modal dialogs, measurement panel stacks above it: layout only, no copy change"
+        "reason": "Cookie banner is a bottom bar at every size (no short-viewport top bar over the sticky header); layout only, no copy change"
       }
     },
     "templates/seo_index.html": {
