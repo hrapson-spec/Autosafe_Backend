@@ -55,6 +55,11 @@ def _display_name(text: str) -> str:
     # Title-case everything else
     return text.title()
 
+# Public contact address (RULING R6: autosafe.one has no MX record, so the
+# confirmed Gmail address stays). Templates read it as {{ contact_email }};
+# the SPA reads utils/siteConfig.ts. Change both when a mailbox exists.
+CONTACT_EMAIL = "autosafehq@gmail.com"
+
 # --- Jinja2 setup ---
 TEMPLATE_DIR = Path(__file__).parent / "templates"
 jinja_env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)), autoescape=True)
@@ -63,6 +68,7 @@ jinja_env.globals.update(
     dataset_total_tests=DATASET_TOTAL_TESTS,
     dataset_artifact_revision=DATASET_ARTIFACT_REVISION,
     dataset_reference_rate=POPULATION_DEFAULT_FAILURE_RISK,
+    contact_email=CONTACT_EMAIL,
 )
 
 # --- Dedicated SEO cache (separate from API cache in main.py) ---

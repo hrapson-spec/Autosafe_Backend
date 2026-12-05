@@ -2,10 +2,9 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Routes, Route as RouterRoute, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import HeroForm from './components/HeroForm';
+import SiteFooter from './components/SiteFooter';
 
 const ReportScreen = lazy(() => import('./components/ReportScreen'));
-const PrivacyPage = lazy(() => import('./components/PrivacyPage'));
-const TermsPage = lazy(() => import('./components/TermsPage'));
 const MOTChecklist = lazy(() => import('./components/guides').then(m => ({ default: m.MOTChecklist })));
 const CommonFailures = lazy(() => import('./components/guides').then(m => ({ default: m.CommonFailures })));
 const WhenMOTDue = lazy(() => import('./components/guides').then(m => ({ default: m.WhenMOTDue })));
@@ -48,7 +47,7 @@ function consumePendingRegistration(): string {
 // render, so React updates in place instead of remounting.
 function HomePage({ onSubmit, isLoading, errorMessage, stats, initialRegistration }: HomePageProps) {
   return (
-    <div className="min-h-screen flex flex-col font-sans text-slate-900 bg-[#F0F0F0]">
+    <div className="flex-grow flex flex-col font-sans text-slate-900 bg-[#F0F0F0]">
       <Helmet>
         <title>AutoSafe | MOT Records &amp; Evidence</title>
         <meta name="description" content="Check recorded MOT history, understand the evidence behind your result, and prepare for your next test. Estimates and comparisons are clearly labelled." />
@@ -157,24 +156,18 @@ function HomePage({ onSubmit, isLoading, errorMessage, stats, initialRegistratio
             </div>
           )}
 
-          {/* Footer Links in bottom area */}
-          <div className="mt-auto pt-16 text-center space-y-8 opacity-80">
-            <div className="text-[10px] md:text-xs text-slate-400 max-w-md mx-auto leading-relaxed uppercase tracking-widest font-medium">
-              Contains public sector information licensed under the Open Government Licence v3.0.
-              <br />
-              Data from DVSA • Not official government advice.
-            </div>
-            <div className="flex justify-center gap-4 text-xs text-slate-600 font-semibold tracking-widest uppercase">
-              <Link to="/app/terms" className="hover:text-slate-900 transition-colors py-2 px-3 min-h-[44px] flex items-center focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 rounded">Terms</Link>
-              <Link to="/app/privacy" className="hover:text-slate-900 transition-colors py-2 px-3 min-h-[44px] flex items-center focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 rounded">Privacy</Link>
-              <a href="mailto:autosafehq@gmail.com" className="hover:text-slate-900 transition-colors py-2 px-3 min-h-[44px] flex items-center focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 rounded">Feedback</a>
-            </div>
-          </div>
-
         </div>
       </main>
     </div>
   );
+}
+
+/** Full-page redirect to a static legal document (server also 301s these paths). */
+function LegalRedirect({ to }: { to: string }) {
+  useEffect(() => {
+    window.location.replace(to);
+  }, [to]);
+  return null;
 }
 
 const App: React.FC = () => {
@@ -285,18 +278,22 @@ const App: React.FC = () => {
   };
 
   return (
-    <Suspense fallback={<div className="flex justify-center py-20"><div className="animate-spin h-8 w-8 border-2 border-slate-300 border-t-slate-900 rounded-full" /></div>}>
-      <Routes>
-        <RouterRoute path="/" element={<HomePage onSubmit={handleCarCheck} isLoading={loading} errorMessage={error} stats={stats} initialRegistration={pendingRegistration} />} />
-        <RouterRoute path="/app" element={<HomePage onSubmit={handleCarCheck} isLoading={loading} errorMessage={error} stats={stats} initialRegistration={pendingRegistration} />} />
-        <RouterRoute path="/app/report/:token" element={<ReportScreen />} />
-        <RouterRoute path="/app/privacy" element={<PrivacyPage />} />
-        <RouterRoute path="/app/terms" element={<TermsPage />} />
-        <RouterRoute path="/app/guides/mot-checklist" element={<MOTChecklist />} />
-        <RouterRoute path="/app/guides/common-mot-failures" element={<CommonFailures />} />
-        <RouterRoute path="/app/guides/when-is-mot-due" element={<WhenMOTDue />} />
-      </Routes>
-    </Suspense>
+    <div className="min-h-screen flex flex-col">
+      <Suspense fallback={<div className="flex justify-center py-20"><div className="animate-spin h-8 w-8 border-2 border-slate-300 border-t-slate-900 rounded-full" /></div>}>
+        <Routes>
+          <RouterRoute path="/" element={<HomePage onSubmit={handleCarCheck} isLoading={loading} errorMessage={error} stats={stats} initialRegistration={pendingRegistration} />} />
+          <RouterRoute path="/app" element={<HomePage onSubmit={handleCarCheck} isLoading={loading} errorMessage={error} stats={stats} initialRegistration={pendingRegistration} />} />
+          <RouterRoute path="/app/report/:token" element={<ReportScreen />} />
+          {/* Canonical legal pages are the static /terms and /privacy documents. */}
+          <RouterRoute path="/app/privacy" element={<LegalRedirect to="/privacy" />} />
+          <RouterRoute path="/app/terms" element={<LegalRedirect to="/terms" />} />
+          <RouterRoute path="/app/guides/mot-checklist" element={<MOTChecklist />} />
+          <RouterRoute path="/app/guides/common-mot-failures" element={<CommonFailures />} />
+          <RouterRoute path="/app/guides/when-is-mot-due" element={<WhenMOTDue />} />
+        </Routes>
+      </Suspense>
+      <SiteFooter />
+    </div>
   );
 };
 

@@ -2412,6 +2412,22 @@ async def serve_terms():
     return FileResponse('static/terms.html')
 
 
+# The legal documents are the static /terms and /privacy pages only. The SPA
+# used to carry duplicate React copies at /app/terms and /app/privacy; these
+# server-side 301s win over the SPA catch-all (registered last) so old links,
+# bookmarks and crawlers land on the canonical page without loading the SPA.
+@app.get("/app/terms", include_in_schema=False)
+@app.get("/app/terms/", include_in_schema=False)
+async def redirect_app_terms():
+    return RedirectResponse(url="/terms", status_code=301)
+
+
+@app.get("/app/privacy", include_in_schema=False)
+@app.get("/app/privacy/", include_in_schema=False)
+async def redirect_app_privacy():
+    return RedirectResponse(url="/privacy", status_code=301)
+
+
 @app.get("/guides/{slug}")
 async def serve_guide(slug: str):
     """Serve guide pages at clean URLs."""
