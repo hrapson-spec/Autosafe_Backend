@@ -130,7 +130,7 @@ describe('buyer panel content', () => {
   it('shows the R5-labelled exposure, seller questions, advisories and an inspection recommendation', async () => {
     const panel = await openBuyer();
     expect(panel).toHaveTextContent('Indicative repair exposure');
-    expect(panel).toHaveTextContent('£150–£390');
+    expect(panel).toHaveTextContent('£200–£550');
     expect(panel).toHaveTextContent(
       'Indicative estimate built from typical UK garage prices for the categories most likely to fail — a guide, not a quote.',
     );
@@ -241,7 +241,7 @@ describe('copy questions to ask the seller', () => {
     expect(text).toContain('1. Brakes: Top priority');
     expect(text).toContain('2. Tyres: Worth checking');
     expect(text).toContain('Brake pads wearing thin (linked to Brakes)');
-    expect(text).toContain('£150–£390');
+    expect(text).toContain('£200–£550');
     expect(text).toContain(BUYER_REPORT_COST_CAPTION);
     expect(text).not.toContain('Typical UK garage price range');
     expect(text).toContain('independent pre-purchase inspection');
