@@ -14,8 +14,19 @@
       },
       "ComponentRiskItem": {
         "additionalProperties": false,
-        "description": "A single component-level risk entry.",
+        "description": "A single component-level risk entry.\n\nThe three evidence fields below are additive (SITE_SPEC_20261205 R11):\nOptional with a None default so already-persisted 2.0 payloads that\npredate them replay unchanged. ``risk`` remains the ordering key; the UI\ndoes not print it as a percentage (R4).",
         "properties": {
+          "failed_before": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed Before"
+          },
           "key": {
             "title": "Key",
             "type": "string"
@@ -24,11 +35,37 @@
             "title": "Label",
             "type": "string"
           },
+          "recent_advisories": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 5,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recent Advisories"
+          },
           "risk": {
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Risk",
             "type": "number"
+          },
+          "typical_cost_gbp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CostRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -49,6 +86,28 @@
         ],
         "title": "ConfidenceLevel",
         "type": "string"
+      },
+      "CostRange": {
+        "additionalProperties": false,
+        "description": "An indicative GBP price range (whole pounds).",
+        "properties": {
+          "max": {
+            "minimum": 0.0,
+            "title": "Max",
+            "type": "integer"
+          },
+          "min": {
+            "minimum": 0.0,
+            "title": "Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "min",
+          "max"
+        ],
+        "title": "CostRange",
+        "type": "object"
       },
       "ErrorCode": {
         "description": "Machine-readable error codes for the v2 report API.",
@@ -427,6 +486,117 @@
         "title": "MileageSource",
         "type": "string"
       },
+      "MotDefect": {
+        "additionalProperties": false,
+        "description": "One defect line (advisory/minor/major/...) from a recorded MOT test.",
+        "properties": {
+          "dangerous": {
+            "title": "Dangerous",
+            "type": "boolean"
+          },
+          "text": {
+            "maxLength": 300,
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "text",
+          "dangerous"
+        ],
+        "title": "MotDefect",
+        "type": "object"
+      },
+      "MotHistory": {
+        "additionalProperties": false,
+        "description": "Recorded MOT history for this vehicle (real DVSA data only).\n\n``available`` is True whenever DVSA history was retrieved (including a\nvehicle with zero recorded tests); the whole object is None for demo\ndata or when vehicle data was not retrieved. Mileage analytics use READ\nodometer readings only, converted to miles.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "avg_annual_miles": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Annual Miles"
+          },
+          "failed": {
+            "minimum": 0.0,
+            "title": "Failed",
+            "type": "integer"
+          },
+          "latest_odometer": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Odometer"
+          },
+          "latest_odometer_unit": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mi",
+                  "km"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Odometer Unit"
+          },
+          "mileage_anomaly": {
+            "default": false,
+            "title": "Mileage Anomaly",
+            "type": "boolean"
+          },
+          "passed": {
+            "minimum": 0.0,
+            "title": "Passed",
+            "type": "integer"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/MotTestRecord"
+            },
+            "maxItems": 40,
+            "title": "Tests",
+            "type": "array"
+          },
+          "total_tests": {
+            "minimum": 0.0,
+            "title": "Total Tests",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "available",
+          "total_tests",
+          "passed",
+          "failed"
+        ],
+        "title": "MotHistory",
+        "type": "object"
+      },
       "MotReminderSubmission": {
         "description": "Pydantic model for MOT reminder signup.",
         "properties": {
@@ -532,6 +702,80 @@
           "registration"
         ],
         "title": "MotReminderSubmission",
+        "type": "object"
+      },
+      "MotTestRecord": {
+        "additionalProperties": false,
+        "description": "One recorded MOT test. Deliberately carries no DVSA test number or\nany other identifier.",
+        "properties": {
+          "completed_date": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Completed Date",
+            "type": "string"
+          },
+          "defects": {
+            "items": {
+              "$ref": "#/components/schemas/MotDefect"
+            },
+            "title": "Defects",
+            "type": "array"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "odometer_result_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Result Type"
+          },
+          "odometer_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Unit"
+          },
+          "odometer_value": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometer Value"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "completed_date",
+          "result"
+        ],
+        "title": "MotTestRecord",
         "type": "object"
       },
       "PredictionSource": {
@@ -1019,6 +1263,16 @@
           },
           "mot": {
             "$ref": "#/components/schemas/ReportMot"
+          },
+          "mot_history": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MotHistory"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "note": {
             "anyOf": [
