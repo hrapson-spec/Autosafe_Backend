@@ -11,6 +11,7 @@ import type { ReportV2 } from '../types';
 import { trackFunnel } from '../utils/analytics';
 import { isVehiclePrediction } from './ReportCopy';
 import { priorityLabel } from './componentPriority';
+import { REPORT_COST_CAPTION } from './costCopy';
 import {
   DEFAULT_VISIBLE_COMPONENTS,
   formatMonthYear,
@@ -26,14 +27,10 @@ import {
 export const ANOMALY_SELLER_QUESTION =
   'A recorded mileage reading is lower than an earlier one. Can you explain why, and show the service records?';
 
-/**
- * The report-level repair figure is an expected cost given a failure, built
- * from hand-set category weights, so it is captioned as an estimate, not as a
- * price range (review fix 2). Identical to REPORT_COST_CAPTION in costCopy.ts
- * on the phase-1/2 branch; deduplicate at merge.
- */
-export const BUYER_REPORT_COST_CAPTION =
-  'Indicative estimate built from typical UK garage prices for the categories most likely to fail — a guide, not a quote.';
+/** The report-level repair figure is an expected cost given a failure, built
+ * from hand-set category weights, so buyer mode reuses the shared report-level
+ * caption (costCopy.ts) rather than a "price range" caption. */
+export const BUYER_REPORT_COST_CAPTION = REPORT_COST_CAPTION;
 
 /** Shown only when DVSA reports zero tests for a car that is old enough to have had its first MOT. */
 export const NO_MOT_TESTS_QUESTION =
