@@ -52,7 +52,7 @@ const SiteHeader: React.FC = () => {
       className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white text-slate-800"
     >
       <div className="relative mx-auto flex min-h-[56px] max-w-6xl items-center justify-between gap-4 px-4 py-2 md:px-8">
-        <a href="/" className={`inline-flex min-h-[44px] items-center rounded-md ${focusRing}`}>
+        <a href="/" aria-label="AutoSafe home" className={`inline-flex min-h-[44px] items-center rounded-md ${focusRing}`}>
           <img src="/static/logo_clean.png" alt="AutoSafe" width={98} height={32} className="block h-8 w-auto" />
         </a>
         <nav aria-label="Main">

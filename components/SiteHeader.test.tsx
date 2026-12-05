@@ -51,7 +51,7 @@ describe('SiteHeader', () => {
       HEADER_LINKS.map((l) => [l.label, l.href])
     );
     expect(HEADER_LINKS.map((l) => l.href)).toEqual(['/', '/mot-check/', '/guides/', '/business']);
-    const logo = screen.getByRole('link', { name: 'AutoSafe' });
+    const logo = screen.getByRole('link', { name: 'AutoSafe home' });
     expect(logo).toHaveAttribute('href', '/');
   });
 
@@ -121,7 +121,7 @@ describe('App: one header on every SPA route', () => {
       expect(screen.queryByRole('navigation', { name: 'Main navigation' })).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'AutoSafe - Return to home' })).not.toBeInTheDocument();
       // exactly one "AutoSafe" logo link across the page
-      expect(screen.getAllByRole('link', { name: 'AutoSafe' })).toHaveLength(1);
+      expect(screen.getAllByRole('link', { name: 'AutoSafe home' })).toHaveLength(1);
     }
   );
 });

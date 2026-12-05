@@ -70,7 +70,8 @@ describe('ReportDashboard final layout', () => {
     expect(screen.queryByTestId('vehicle-prediction-result')).not.toBeInTheDocument();
 
     expect(screen.getByRole('heading', { name: 'Vehicle report' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'AutoSafe home' })).toHaveAttribute('href', '/');
+    // The home link lives in the App-level SiteHeader, not in the dashboard.
+    expect(screen.queryByRole('link', { name: 'AutoSafe home' })).not.toBeInTheDocument();
     expect(
       screen.getByText('2021 TESTMAKE TESTMODEL · AB12 CDE · 62,411 miles (last recorded MOT mileage)')
     ).toBeInTheDocument();
