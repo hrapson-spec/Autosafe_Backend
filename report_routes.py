@@ -694,10 +694,22 @@ async def _create_report_core(request: Request, body: ReportCreateRequest, sqlit
     # Built from the same `history` object for both result kinds; carries no
     # registration or test number.
     is_real_history = vehicle_data_source == VehicleDataSource.DVSA
-    mot_history_payload = mot_history.build_mot_history(history) if is_real_history else None
-    components_payload = mot_history.enrich_components(
-        assessment.components, history, with_history=is_real_history
-    )
+    # Enrichment is additive: unusual DVSA text (e.g. a lone surrogate) must
+    # never turn a good report into a 500. On any failure serve the report
+    # without history and with the components untouched; log the exception
+    # type only (no plate, no DVSA text).
+    try:
+        mot_history_payload = mot_history.build_mot_history(history) if is_real_history else None
+        components_payload = mot_history.enrich_components(
+            assessment.components, history, with_history=is_real_history
+        )
+    except Exception as exc:
+        mot_history_payload = None
+        components_payload = assessment.components
+        logger.warning(
+            "mot_history_enrichment outcome=dropped reason=%s correlation_id=%s",
+            type(exc).__name__, _correlation_id(),
+        )
 
     now_dt = datetime.now(timezone.utc)
     token = secrets.token_urlsafe(16)

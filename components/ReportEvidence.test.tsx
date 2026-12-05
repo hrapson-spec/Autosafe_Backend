@@ -8,6 +8,7 @@ import { isReportV2 } from '../services/reportValidation';
 import type { MotHistoryV2, ReportV2 } from '../types';
 import MotHistorySection from './MotHistorySection';
 import ReportResult from './ReportResult';
+import { REPORT_COST_CAPTION } from './costCopy';
 import { COST_CAPTION } from './motHistory';
 
 vi.mock('../utils/analytics', () => ({ trackConversion: vi.fn(), trackFunnel: vi.fn() }));
@@ -96,7 +97,12 @@ describe('report-level repair cost', () => {
     expect(box).toHaveTextContent('£230');
     expect(box).toHaveTextContent('£150–£390');
     expect(box).toHaveTextContent('says nothing about whether it will');
-    expect(within(box).getByText(COST_CAPTION)).toBeInTheDocument();
+    expect(within(box).getByText(REPORT_COST_CAPTION)).toBeInTheDocument();
+    expect(within(box).queryByText(COST_CAPTION)).toBeNull();
+    expect(REPORT_COST_CAPTION).toBe(
+      'Indicative estimate built from typical UK garage prices for the categories most likely to fail — a guide, not a quote.',
+    );
+    expect(COST_CAPTION).toBe('Typical UK garage price range — an indicative guide, not a quote.');
   });
 
   it('is absent when the report has no repair estimate', () => {
@@ -204,6 +210,44 @@ describe('MotHistorySection', () => {
     history.tests[0].odometer_unit = 'km';
     render(<MotHistorySection report={withHistory(history)} />);
     expect(screen.getByTestId('mot-history-summary')).toHaveTextContent('93,700 km');
+  });
+});
+
+describe('timeline odometer text', () => {
+  const rowText = (patch: Partial<MotHistoryV2['tests'][number]>) => {
+    const history = thaw(EXAMPLE_REPORT.mot_history as MotHistoryV2);
+    history.tests[0] = { ...history.tests[0], ...patch };
+    render(<MotHistorySection report={withHistory(history)} />);
+    return screen.getByRole('button', { name: /15 Mar 2026/ });
+  };
+
+  it('prints a real READ reading and an absent result type', () => {
+    expect(rowText({ odometer_value: 58200, odometer_unit: 'mi', odometer_result_type: 'READ' })).toHaveTextContent('58,200 mi');
+    cleanup();
+    expect(rowText({ odometer_value: 93700, odometer_unit: 'km', odometer_result_type: null })).toHaveTextContent('93,700 km');
+  });
+
+  it('never prints "0 mi": unreadable, zero, unit-less and non-READ rows say "Odometer not read"', () => {
+    const cases = [
+      { odometer_value: 0, odometer_unit: 'mi', odometer_result_type: 'UNREADABLE' },
+      { odometer_value: 0, odometer_unit: null, odometer_result_type: null },
+      { odometer_value: 58200, odometer_unit: null, odometer_result_type: 'READ' },
+      { odometer_value: 58200, odometer_unit: 'mi', odometer_result_type: 'NO_ODOMETER' },
+      { odometer_value: null, odometer_unit: 'mi', odometer_result_type: 'UNREADABLE' },
+    ];
+    for (const patch of cases) {
+      const button = rowText(patch);
+      expect(button).toHaveTextContent('Odometer not read');
+      expect(button.textContent).not.toMatch(/\b0 mi\b/);
+      const panel = document.getElementById(button.getAttribute('aria-controls') as string) as HTMLElement;
+      expect(panel).toHaveTextContent('MileageOdometer not read');
+      cleanup();
+    }
+  });
+
+  it('says "Not recorded" when the row carries no odometer data at all', () => {
+    const button = rowText({ odometer_value: null, odometer_unit: null, odometer_result_type: null });
+    expect(button).toHaveTextContent('Not recorded');
   });
 });
 

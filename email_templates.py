@@ -6,6 +6,7 @@ Uses Jinja2 templating with autoescape enabled to prevent XSS attacks.
 All user-provided data is automatically HTML-escaped.
 """
 import os
+import re
 from typing import List, Dict, Optional
 from jinja2 import Environment, BaseLoader, select_autoescape
 
@@ -41,18 +42,42 @@ _COMPARISON_FAULT_LABELS = ("Most common pattern", "Also common")
 _KNOWN_FAULT_LABELS = frozenset(_PREDICTION_FAULT_LABELS + _COMPARISON_FAULT_LABELS)
 
 
+_LEGACY_PERCENT = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*%\s*$")
+
+
+def _legacy_percent(fault: Dict) -> Optional[float]:
+    level = fault.get("risk_level")
+    if not isinstance(level, str):
+        return None
+    match = _LEGACY_PERCENT.match(level)
+    return float(match.group(1)) if match else None
+
+
 def normalise_fault_labels(common_faults: List[Dict], match_scope: Optional[str] = None) -> List[Dict]:
     """Copy of ``common_faults`` whose risk_level is always a rank label.
 
     A known label is kept; anything else (including a legacy "12%" string)
     is replaced by the label for the list position and the result kind.
-    Only ``component`` and ``risk_level`` survive.
+    When legacy "NN%" values are present (an older cached frontend sends the
+    components in fixed category order, not risk order) the list is first
+    ranked by that number, descending and stable, so the label follows the
+    risk rather than the category's position; entries without a number keep
+    their relative order after the numbered ones; entries that already carry
+    a rank label stay ahead of numbered ones. The number itself is never
+    returned. Only ``component`` and ``risk_level`` survive.
     """
     labels = _PREDICTION_FAULT_LABELS if _is_prediction(match_scope) else _COMPARISON_FAULT_LABELS
+    faults = [fault for fault in (common_faults or []) if isinstance(fault, dict)]
+    if any(_legacy_percent(fault) is not None for fault in faults):
+        def _rank_key(fault: Dict) -> tuple:
+            if fault.get("risk_level") in _KNOWN_FAULT_LABELS:
+                return (0, 0.0)  # an explicit label already ranks the entry
+            number = _legacy_percent(fault)
+            return (1, -number) if number is not None else (2, 0.0)
+
+        faults = sorted(faults, key=_rank_key)
     cleaned: List[Dict] = []
-    for index, fault in enumerate(common_faults or []):
-        if not isinstance(fault, dict):
-            continue
+    for index, fault in enumerate(faults):
         level = fault.get("risk_level")
         if level not in _KNOWN_FAULT_LABELS:
             level = labels[0] if index == 0 else labels[1]
