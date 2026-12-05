@@ -35,7 +35,7 @@ export function priorityLabel(rank: number, isPrediction: boolean = true): strin
 export const COMPONENT_SELF_CHECKS: Record<string, readonly string[]> = {
   brakes: [
     'Press the brake pedal: it should feel firm and not sink slowly towards the floor.',
-    'Check the parking brake holds the car on a slope.',
+    'Apply the parking brake on level ground: it should feel firm, without the lever or pedal travelling a long way.',
     'Look at the dashboard: a brake warning light that stays on after the engine starts is worth a garage visit.',
   ],
   suspension: [

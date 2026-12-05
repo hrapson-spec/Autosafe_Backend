@@ -33,7 +33,7 @@ function overlaps(a: { y: number; height: number }, b: { y: number; height: numb
   return a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
-const stickyBar = (page: Page) => page.locator('div.fixed.bottom-0');
+const stickyBar = (page: Page) => page.getByTestId('sticky-cta');
 
 for (const viewport of [
   { width: 390, height: 844 },
