@@ -2,13 +2,13 @@
   "_rule": "lastmod = max(dataset artifact revision where the page renders dataset figures, significant_revision of every source that renders the page). significant_revision moves only when the author records a change as --significant (main content); boilerplate, footer, markup, styling, analytics and language-tag edits are --non-significant. No runtime clock is used.",
   "files": {
     "index.html": {
-      "sha256": "1b3e672d1768e8cf4362edeaf834d3d074603a7eb23a9b024755545faa9c52c2",
+      "sha256": "0733d1f2ae6d2e3c3a8477eea1ff7593d6ffd9b8d0289fdae87a3a3b07b32d6b",
       "significant_revision": "2026-10-02",
       "reason": "OA-002: align public result modes, remove unsupported age/category claims and correct sourced visibility and retest guidance",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
-        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
+        "reason": "consent banner reserves page space and yields to open dialogs (layout only)"
       }
     },
     "App.tsx": {
@@ -92,13 +92,13 @@
       }
     },
     "templates/seo_base.html": {
-      "sha256": "1afb8cea474d9c85a8f7f26994a63293df28a5142200969b6e3e55accdb01417",
+      "sha256": "f3d90be2841021a77f05d58d14986a214532aca25ae94f828d935b084daabb57",
       "significant_revision": "2026-02-06",
       "reason": "6b9ff53 2026-02-06: shared layout created; every later edit (disclaimer footer, nav/CTA copy, consent gate, styling, Umami tag, footer link targets, lang) is boilerplate",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
-        "reason": "Shared site header and three-column footer (chrome only)"
+        "reason": "consent banner reserves page space and yields to open dialogs (layout only)"
       }
     },
     "templates/seo_index.html": {
