@@ -12,13 +12,13 @@
       }
     },
     "App.tsx": {
-      "sha256": "86ccb2ca4c43c6a5342cf30b834d413357b5e0764c51c42af5b7644c3019bf64",
+      "sha256": "a5a35491fc0041b872623d33918825f131d731ea8a7030838d0779d95e9398a8",
       "significant_revision": "2026-10-02",
       "reason": "Restore the original homepage subtitle and Free & instant badge at the owner\u2019s instruction",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
-        "reason": "registration-only lookup form, SEO handoff auto-submit flag and footer wiring"
+        "reason": "F2 lookup-error toast lifted by --consent-h (SPA markup only)"
       }
     },
     "components/HeroForm.tsx": {
