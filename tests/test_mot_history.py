@@ -196,6 +196,30 @@ class TestMapper(unittest.TestCase):
         self.assertEqual(
             mot_history.map_defect_to_component("Underside: rear suspension bushes perished"), "suspension"
         )
+        # Underside without corrosion names no body defect.
+        for text in (
+            "Under-trays fitted obscuring some underside components",
+            "Under trays fitted obscuring some underside components",
+            "Oil leak on underside of engine",
+        ):
+            self.assertIsNone(mot_history.map_defect_to_component(text), text)
+
+    def test_engine_management_light_is_not_a_lamp_item(self):
+        self.assertIsNone(mot_history.map_defect_to_component("Engine management light flashing"))
+        self.assertIsNone(
+            mot_history.map_defect_to_component("Malfunction indicator lamp inoperative")
+        )
+        self.assertEqual(mot_history.map_defect_to_component("Headlamp lens slightly damaged"), "lamps")
+
+    def test_ball_joint_boot_is_not_the_car_boot(self):
+        self.assertEqual(
+            mot_history.map_defect_to_component("Nearside Track rod end ball joint boot split"), "steering"
+        )
+        self.assertEqual(
+            mot_history.map_defect_to_component("Offside Front Lower arm ball joint dust boot split"), "suspension"
+        )
+        self.assertIsNone(mot_history.map_defect_to_component("Ball joint boot split"))
+        self.assertEqual(mot_history.map_defect_to_component("Boot lid hinge insecure"), "body")
 
     def test_ambiguous_or_unknown_is_unmapped(self):
         self.assertIsNone(mot_history.map_defect_to_component("Oil leak, not excessive"))
