@@ -335,6 +335,19 @@ describe('GarageFinderModal', () => {
     expect(screen.getByLabelText(/^postcode/i)).toHaveValue('M1 1AE');
   });
 
+  it('does not move focus to the email field once the user is typing in another field', async () => {
+    const user = userEvent.setup();
+    render(<GarageFinderModal isOpen onClose={vi.fn()} onSubmitSuccess={vi.fn()} report={fixtureExactHigh} />);
+    const postcode = screen.getByLabelText(/^postcode/i);
+    await user.click(postcode);
+    // Outlast the 100 ms open-time auto-focus timer.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(postcode).toHaveFocus();
+    await user.type(postcode, 'SW1A 1AA');
+    expect(postcode).toHaveValue('SW1A 1AA');
+    expect(screen.getByLabelText(/^email/i)).toHaveValue('');
+  });
+
   it('ignores an invalid stored postcode and writes a valid entry to sessionStorage only', async () => {
     const user = userEvent.setup();
     window.sessionStorage.setItem('autosafe_postcode', 'not a postcode');
