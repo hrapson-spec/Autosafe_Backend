@@ -273,6 +273,24 @@ const PrivacyPage: React.FC = () => {
             </div>
           </section>
 
+          <section className="mb-8" id="business-enquiries">
+            <h2 className="font-serif text-2xl font-medium text-slate-900 mb-4">Business enquiries</h2>
+            <p className="text-slate-600 leading-relaxed mb-4">
+              This section covers the form on our <a href="/business" className="text-blue-600 hover:underline">business page</a>, used by organisations asking about API access. It is separate from the consumer check.
+            </p>
+            <ul className="text-slate-600 space-y-2 list-disc list-inside mb-4">
+              <li><strong>Data we collect:</strong> the name, work email address, company, business type and estimated monthly volume you enter, and any optional notes. We do not store your IP address, browser details or the page you came from with the enquiry.</li>
+              <li><strong>Why we use it:</strong> to reply to your enquiry and to keep a record of who asked about access.</li>
+              <li><strong>Lawful basis:</strong> legitimate interests in responding to business enquiries and, where you are asking us about a service you may later buy, steps taken at your request before entering a contract.</li>
+              <li><strong>How long we keep it:</strong> up to 12 months, then deleted, the same as other lead enquiry data above.</li>
+              <li><strong>Who receives it:</strong> Railway stores it in our database, and Resend delivers the email notification of your enquiry to our contact address. We do not sell it or share it with anyone else.</li>
+              <li><strong>Measurement:</strong> only if you have accepted advertising cookies, submitting the form may send a count event to Google Ads containing your chosen business type and volume band, never your name, email or notes.</li>
+            </ul>
+            <p className="text-slate-600 leading-relaxed">
+              You can ask us to access, correct or erase your enquiry, or object to its use, by emailing <a href="mailto:autosafehq@gmail.com" className="text-blue-600 hover:underline">autosafehq@gmail.com</a>. See "Your rights" below.
+            </p>
+          </section>
+
           <section className="mb-8">
             <h2 className="font-serif text-2xl font-medium text-slate-900 mb-4">Your rights</h2>
             <p className="text-slate-600 leading-relaxed mb-4">

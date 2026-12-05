@@ -134,6 +134,12 @@ DEFAULT_RETENTION_MONTHS = _int_env("RETENTION_MONTHS", 24)
 # (ops tuning without a redeploy) and via --batch (single-run override).
 DEFAULT_BATCH_SIZE = _int_env("BATCH", 500)
 
+# /business enquiries (b2b_enquiries) follow the published LEAD-enquiry retention
+# of 12 months (static/privacy.html, "How long we keep your data"), not the
+# 24-month check-record window above. Rows are deleted, not pseudonymised.
+# Change the notice first if this ever changes.
+B2B_ENQUIRY_RETENTION_MONTHS = _int_env("B2B_ENQUIRY_RETENTION_MONTHS", 12)
+
 # Shared WHERE-clause fragment: a row is a pseudonymisation candidate if it
 # predates the cutoff, hasn't already been pseudonymised, AND still carries
 # at least one of the fields pseudonymisation would touch. `$1` is always
@@ -410,6 +416,42 @@ async def run_verification(conn: Any, cutoff: datetime) -> Dict[str, int]:
     }
 
 
+async def sweep_b2b_enquiries(conn: Any, cutoff: datetime, batch_size: int, execute: bool) -> int:
+    """Delete (execute) or count (dry-run) b2b_enquiries rows older than the
+    cutoff. Selects ids only: no name, email, company or notes enter this
+    process. Tolerates the table not existing yet (it is created on first
+    enquiry)."""
+    if not await conn.fetchval("SELECT to_regclass('b2b_enquiries') IS NOT NULL"):
+        print("[B2B] b2b_enquiries does not exist yet; nothing to do.")
+        return 0
+    if not execute:
+        n = await conn.fetchval("SELECT COUNT(*) FROM b2b_enquiries WHERE created_at < $1", cutoff)
+        print(f"[DRY RUN] b2b_enquiries rows past retention (cutoff {cutoff.isoformat()}): {n}")
+        return 0
+    total = 0
+    while True:
+        deleted = await conn.fetchval(
+            """
+            WITH doomed AS (
+                SELECT id FROM b2b_enquiries WHERE created_at < $1 ORDER BY id LIMIT $2
+            ), gone AS (
+                DELETE FROM b2b_enquiries WHERE id IN (SELECT id FROM doomed) AND created_at < $1 RETURNING 1
+            )
+            SELECT COUNT(*) FROM gone
+            """,
+            cutoff,
+            batch_size,
+        )
+        total += deleted
+        if not deleted:
+            break
+    remaining = await conn.fetchval("SELECT COUNT(*) FROM b2b_enquiries WHERE created_at < $1", cutoff)
+    print(f"[EXECUTE] b2b_enquiries rows deleted: {total}; past-retention rows remaining: {remaining}")
+    if remaining:
+        raise RuntimeError("b2b_enquiries retention verification failed")
+    return total
+
+
 # ---------------------------------------------------------------------------
 # Orchestration
 # ---------------------------------------------------------------------------
@@ -507,6 +549,12 @@ async def _amain(args: argparse.Namespace) -> int:
     conn = await get_connection()
     try:
         result = await run_sweep(conn, key, cutoff, batch_size, args.execute)
+        await sweep_b2b_enquiries(
+            conn,
+            compute_cutoff(datetime.utcnow(), B2B_ENQUIRY_RETENTION_MONTHS),
+            batch_size,
+            args.execute,
+        )
     finally:
         await conn.close()
 
