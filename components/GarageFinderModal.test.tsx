@@ -4,7 +4,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fixtureExactHigh, fixturePopulationDefault, fixtureVehiclePrediction } from '../fixtures/reportResponses';
 import { submitGarageLead } from '../services/autosafeApi';
-import type { GarageLeadSubmission } from '../types';
+import type { GarageLeadSubmission, ReportV2 } from '../types';
 import GarageFinderModal from './GarageFinderModal';
 
 vi.mock('../services/autosafeApi', () => ({
@@ -227,7 +227,7 @@ describe('GarageFinderModal', () => {
     expect(summaryRows.textContent).toMatch(/^Inspection priorities, not diagnosed faultsSuspensionWorth checking/);
   });
 
-  it('does not change the top_risks rank order when a component is pre-tagged', async () => {
+  it('sends the pre-tagged component first in top_risks and keeps the others in rank order', async () => {
     const user = userEvent.setup();
     render(
       <GarageFinderModal
@@ -240,8 +240,43 @@ describe('GarageFinderModal', () => {
     );
     await fillAndSubmit(user);
     const lead = submittedPayload();
-    expect(lead.risk_data.top_risks).toEqual(['brakes', 'tyres', 'suspension']);
+    expect(lead.risk_data.top_risks).toEqual(['suspension', 'brakes', 'tyres']);
     expect(lead.services_requested[0]).toMatch(/inspect suspension/);
+  });
+
+  it('prepends a pre-tagged component that ranks outside the top 3 (rank 5) to the summary and the lead', async () => {
+    const user = userEvent.setup();
+    const report: ReportV2 = {
+      ...fixtureVehiclePrediction,
+      components: {
+        available: true,
+        items: [
+          { key: 'lamps', label: 'Lamps & Electrical', risk: 0.05 },
+          { key: 'body', label: 'Body & Structure', risk: 0.04 },
+          { key: 'brakes', label: 'Brakes', risk: 0.18 },
+          { key: 'tyres', label: 'Tyres', risk: 0.09 },
+          { key: 'suspension', label: 'Suspension', risk: 0.07 },
+          { key: 'steering', label: 'Steering', risk: 0.06 },
+          { key: 'visibility', label: 'Visibility', risk: 0.03 },
+        ],
+      },
+    } as ReportV2;
+    render(
+      <GarageFinderModal
+        isOpen
+        onClose={vi.fn()}
+        onSubmitSuccess={vi.fn()}
+        report={report}
+        focusComponent="lamps"
+      />
+    );
+    const removeButtons = await screen.findAllByRole('button', { name: /^Remove:/ });
+    expect(removeButtons[0]).toHaveAccessibleName(/Inspect lamps/i);
+    const summaryRows = screen.getByText(/Inspection priorities, not diagnosed faults/).parentElement as HTMLElement;
+    expect(summaryRows.textContent).toMatch(/^Inspection priorities, not diagnosed faultsLamps/);
+    await fillAndSubmit(user);
+    // lamps is rank 5 here; it is prepended once, the true top 3 follow.
+    expect(submittedPayload().risk_data.top_risks).toEqual(['lamps', 'brakes', 'tyres', 'suspension']);
   });
 
   it('returns focus to the trigger when the modal closes', () => {
