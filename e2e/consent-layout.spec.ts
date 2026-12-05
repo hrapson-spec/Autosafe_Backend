@@ -165,8 +165,13 @@ for (const viewport of [
       await page.evaluate((y) => window.scrollTo(0, y), actionsBottom + 40);
       await expect(bar).toHaveAttribute('aria-hidden', 'false');
       await expect
-        .poll(async () => (await rect('[data-testid="sticky-cta"]')).bottom, { message: 'bar finishes its slide-in' })
+        .poll(async () => (await rect('[data-testid="sticky-cta"]')).bottom, { message: 'bar starts its slide-in' })
         .toBeLessThanOrEqual(vh + 1);
+      // Measure only once the slide-in transition has finished (a mid-transition
+      // rect sits between the hidden and final positions on slower pages).
+      await page.evaluate(() =>
+        Promise.all(document.querySelector('[data-testid="sticky-cta"]')!.getAnimations().map((a) => a.finished)),
+      );
 
       const h = parseFloat(await page.evaluate(() => document.documentElement.style.getPropertyValue('--consent-h')));
       const banner = await rect('#consent-banner');
