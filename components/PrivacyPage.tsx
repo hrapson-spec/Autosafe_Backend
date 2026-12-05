@@ -75,7 +75,7 @@ const PrivacyPage: React.FC = () => {
                     <td className="py-3">Yes - kept with the check record for up to 24 months, then removed</td>
                   </tr>
                   <tr className="border-b border-slate-100">
-                    <td className="py-3 pr-4">Vehicle details, latest recorded MOT information, mileage provenance and the report result (predicted chance or comparison)</td>
+                    <td className="py-3 pr-4">Vehicle details, latest recorded MOT information, mileage provenance and the report result (predicted chance or comparison). A saved report also keeps the recorded MOT test list it displays: dates, results, odometer readings, and defect and advisory text</td>
                     <td className="py-3 pr-4">DVSA public records + our system</td>
                     <td className="py-3">Yes - kept with your check record (same retention as above)</td>
                   </tr>
@@ -108,7 +108,7 @@ const PrivacyPage: React.FC = () => {
               </table>
             </div>
             <p className="text-slate-600 mt-4 p-4 bg-slate-50 rounded-lg">
-              <strong>Important:</strong> When you run a check, we keep the normalised VRN and postcode, the latest recorded MOT details used by the report, provenance fields and the report result (the predicted chance or the comparable-vehicle comparison). We use the record to operate and monitor the service. We do not currently link reports to later MOT outcomes; that would require a separate source, privacy review and notice update before it began. After 24 months, the plaintext VRN, postcode, report payload and share token are removed; a keyed VRN pseudonym may remain where necessary for restricted aggregate monitoring or rights handling. You can object or ask us to erase your record - see "Your rights" below.
+              <strong>Important:</strong> When you run a check, we keep the normalised VRN and postcode, the latest recorded MOT details used by the report, provenance fields and the report result (the predicted chance or the comparable-vehicle comparison). The saved report payload also keeps the recorded MOT test list shown in the report: test dates, results, odometer readings, and defect and advisory text. This list is part of the saved report payload, so the public link expires after 90 days and the payload is removed at the 24-month limit. We use the record to operate and monitor the service. We do not currently link reports to later MOT outcomes; that would require a separate source, privacy review and notice update before it began. After 24 months, the plaintext VRN, postcode, report payload and share token are removed; a keyed VRN pseudonym may remain where necessary for restricted aggregate monitoring or rights handling. You can object or ask us to erase your record - see "Your rights" below.
             </p>
           </section>
 
