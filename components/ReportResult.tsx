@@ -11,7 +11,10 @@ import {
 } from './Icons';
 import ComponentAccordion from './ComponentAccordion';
 import { ComponentBadges, ComponentExtras } from './ComponentEvidence';
+import BuyerOfferPanel from './BuyerOfferPanel';
+import IntentToggle from './IntentToggle';
 import MotHistorySection from './MotHistorySection';
+import { useReportIntent } from './buyerMode';
 import { RepairCostSummary } from './RepairCostSummary';
 import { latestTestMonthYear, rankedComponents } from './motHistory';
 import { hasVehicleComparison, reportRateDisplay } from './ReportCopy';
@@ -189,12 +192,16 @@ const ReportResult: React.FC<ReportResultProps> = ({
   const prepareBy = preparationDate(motExpiryDate);
 
   const band = riskBand(risk.value);
+  const [intent, setIntent] = useReportIntent();
+  const isBuyer = intent === 'buyer';
 
   return (
     <section
       data-testid={isVehiclePrediction ? 'vehicle-prediction-result' : 'comparison-result'}
       className="space-y-5"
     >
+      <IntentToggle value={intent} onChange={setIntent} />
+
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(17rem,.75fr)]">
         <Card padding="lg" className="min-w-0">
           <div className="space-y-6">
@@ -303,34 +310,40 @@ const ReportResult: React.FC<ReportResultProps> = ({
         </aside>
       </div>
 
-      <RepairCostSummary report={report} />
+      {isBuyer ? (
+        <BuyerOfferPanel report={report} />
+      ) : (
+        <>
+          <RepairCostSummary report={report} />
 
-      <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          {isVehiclePrediction ? (
-            <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" aria-hidden="true" />
-          ) : (
-            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
-          )}
-          <div>
-            <p className="font-semibold text-slate-900">
-              {prepareBy ? `Prepare from ${prepareBy}` : 'Prepare before your MOT'}
-            </p>
-            <p className="mt-0.5 text-sm leading-relaxed text-slate-600">
-              {prepareBy
-                ? 'That gives you about four weeks to deal with anything you find.'
-                : 'Use the checklist to catch simple problems before test day.'}
-            </p>
+          <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
+              {isVehiclePrediction ? (
+                <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" aria-hidden="true" />
+              ) : (
+                <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+              )}
+              <div>
+                <p className="font-semibold text-slate-900">
+                  {prepareBy ? `Prepare from ${prepareBy}` : 'Prepare before your MOT'}
+                </p>
+                <p className="mt-0.5 text-sm leading-relaxed text-slate-600">
+                  {prepareBy
+                    ? 'That gives you about four weeks to deal with anything you find.'
+                    : 'Use the checklist to catch simple problems before test day.'}
+                </p>
+              </div>
+            </div>
+            <a
+              href="/app/guides/mot-checklist"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-black focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2"
+            >
+              Start the 10-minute checklist
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </a>
           </div>
-        </div>
-        <a
-          href="/app/guides/mot-checklist"
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-black focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2"
-        >
-          Start the 10-minute checklist
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </a>
-      </div>
+        </>
+      )}
 
       <MotHistorySection report={report} />
     </section>
