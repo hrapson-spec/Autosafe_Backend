@@ -187,7 +187,7 @@ const MotReminderCapture: React.FC<MotReminderCaptureProps> = ({
             <Clock className={`w-4 h-4 ${config.iconColor}`} />
             <span className="text-sm text-slate-700 font-medium">{config.ctaLabel}</span>
           </div>
-          <div className="flex gap-2 w-full sm:w-auto flex-grow">
+          <div className="flex gap-2 w-full min-w-0 max-w-full sm:w-auto flex-grow">
             <input
               type="email"
               placeholder="your@email.com"
