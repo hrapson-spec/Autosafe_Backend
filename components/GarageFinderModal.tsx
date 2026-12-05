@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type { ReportV2, GarageLeadSubmission } from '../types';
 import { submitGarageLead } from '../services/autosafeApi';
 import { trackConversion } from '../utils/analytics';
@@ -6,6 +7,7 @@ import { getAllVariants } from '../utils/experiments';
 import { reportRateDisplay } from './ReportCopy';
 import { X, MapPin, Mail, Car, AlertTriangle, Heart, Phone, Clock } from './Icons';
 import { Input, Button } from './ui';
+import { componentPercentText, priorityLabel, readStoredPostcode, storePostcode } from './componentPriority';
 
 interface GarageFinderModalProps {
   isOpen: boolean;
@@ -14,21 +16,12 @@ interface GarageFinderModalProps {
   report: ReportV2;
   postcode?: string;
   ctaText?: string;
+  /** Component key (e.g. 'brakes') the user asked quotes for; shown and sent first. */
+  focusComponent?: string | null;
 }
 
 // UK postcode pattern
 const UK_POSTCODE_PATTERN = /^[A-Z]{1,2}[0-9][0-9A-Z]?\s?[0-9][A-Z]{2}$/i;
-
-// Magnitude tiers for component-risk display (dot colour, "areas of concern"
-// framing). Not sourced from ReportCopy -- ReportV2's ComponentRiskItem only
-// carries a raw risk fraction (report_service.py's _COMPONENT_FIELDS), not a
-// pre-bucketed category the way the legacy Fault.riskLevel did. These reuse
-// the same cut-offs the legacy transform layer used for its own High/Medium
-// bucketing (services/autosafeApi.ts's getRiskLevel: >=0.15 High, >=0.08
-// Medium) purely for visual weighting -- duplicated in ReportDashboard.tsx
-// for the same reason; not an evidence-backed claim, just a styling/ranking
-// threshold.
-const HIGH_RISK_THRESHOLD = 0.15;
 
 // Map canonical component keys (report_service.py's _COMPONENT_FIELDS: brakes,
 // suspension, tyres, steering, visibility, lamps, body) to plain-language
@@ -99,9 +92,10 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
   report,
   postcode: postcodeProp,
   ctaText,
+  focusComponent = null,
 }) => {
   const [email, setEmail] = useState('');
-  const [postcode, setPostcode] = useState(postcodeProp ?? '');
+  const [postcode, setPostcode] = useState(postcodeProp ?? readStoredPostcode());
   const [phone, setPhone] = useState('');
   const [description, setDescription] = useState('');
   const [urgency, setUrgency] = useState('');
@@ -116,6 +110,8 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
   });
   const [issueItems, setIssueItems] = useState<string[]>([]);
   const emailInputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
 
   // Single failure-rate derivation for display/CTA thresholds. Never rename
   // a second score derived from the same arithmetic.
@@ -129,6 +125,12 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
     ? [...report.components.items].sort((a, b) => b.risk - a.risk)
     : [];
   const topRisks = sortedItems.slice(0, 3);
+  const isPrediction = report.result_kind === 'vehicle_prediction';
+  // Display order: a component the user asked about goes first; labels still
+  // reflect its true rank (RULING R4: relative label, never a percentage).
+  const displayRisks = topRisks
+    .map((item, index) => ({ item, rank: index + 1 }))
+    .sort((a, b) => Number(b.item.key === focusComponent) - Number(a.item.key === focusComponent));
   const hasRisks = topRisks.length > 0;
 
   // Check if step 1 is complete (email + postcode valid)
@@ -139,11 +141,14 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
     if (isOpen) {
       if (postcodeProp) {
         setPostcode(postcodeProp);
+      } else {
+        const stored = readStoredPostcode();
+        if (stored) setPostcode((current) => current || stored);
       }
 
       // Map top risks to plain-language issues
       const issues: string[] = [];
-      topRisks.forEach(item => {
+      displayRisks.forEach(({ item }) => {
         const issue = faultToIssue(item.key, report.result_kind === 'vehicle_prediction');
         if (issue) {
           issues.push(issue);
@@ -170,12 +175,26 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  // Auto-focus email input when modal opens
+  // Remember the trigger, auto-focus the email input, and return focus to the
+  // trigger on close.
   useEffect(() => {
-    if (isOpen && emailInputRef.current) {
-      setTimeout(() => emailInputRef.current?.focus(), 100);
-    }
+    if (!isOpen) return;
+    triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const timer = setTimeout(() => {
+      (emailInputRef.current ?? dialogRef.current)?.focus();
+    }, 100);
+    return () => {
+      clearTimeout(timer);
+      const trigger = triggerRef.current;
+      triggerRef.current = null;
+      if (trigger && trigger.isConnected) trigger.focus();
+    };
   }, [isOpen]);
+
+  // Keep a valid postcode for the rest of the session (RULING R1; session only).
+  useEffect(() => {
+    if (!validatePostcode(postcode)) storePostcode(postcode);
+  }, [postcode]);
 
   // Lock body scroll when modal is open
   useEffect(() => {
@@ -199,6 +218,33 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
   }, [isOpen, onClose]);
+
+  // Focus trap: Tab and Shift+Tab cycle inside the dialog.
+  const handleDialogKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab') return;
+    const root = dialogRef.current;
+    if (!root) return;
+    const focusable = Array.from(
+      root.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => !el.closest('[inert]'));
+    if (focusable.length === 0) {
+      e.preventDefault();
+      root.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || active === root || !root.contains(active))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (active === last || !root.contains(active))) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
 
   const removeIssue = (index: number) => {
     setIssueItems(prev => prev.filter((_, i) => i !== index));
@@ -281,29 +327,42 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
 
   if (!isOpen) return null;
 
-  return (
+  // Portalled to <body> so no ancestor transform (e.g. the page's fade-in
+  // animation) can become the containing block of this fixed overlay.
+  return createPortal(
     <div
       className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
       onClick={handleOverlayClick}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title"
     >
-      <div className="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
-        {/* Header with close button */}
-        <div className="flex justify-end p-4 pb-0">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        tabIndex={-1}
+        onKeyDown={handleDialogKeyDown}
+        className="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] flex flex-col outline-none"
+      >
+        {/* Fixed header */}
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+          <h2 id="modal-title" className="text-xl font-semibold text-slate-900">
+            Get matched with a garage
+          </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 hover:bg-slate-100 rounded-full transition-colors focus:ring-2 focus:ring-slate-900 focus:ring-offset-2"
+            className="-mr-2 p-2 hover:bg-slate-100 rounded-full transition-colors focus:ring-2 focus:ring-slate-900 focus:ring-offset-2"
             aria-label="Close modal"
           >
             <X className="w-5 h-5 text-slate-500" />
           </button>
         </div>
 
-        <div className="px-6 pb-6">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col" noValidate>
+        {/* Scrollable middle */}
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
           {/* Vehicle Summary */}
-          <div className="flex items-center gap-3 mb-4">
+          <div className="flex items-center gap-3">
             <div className="p-2 bg-slate-100 rounded-lg">
               <Car className="w-5 h-5 text-slate-600" />
             </div>
@@ -317,38 +376,42 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
 
           {/* Risk Summary */}
           {!report.components.available ? (
-            <div className="bg-slate-50 rounded-lg p-4 mb-6">
+            <div className="bg-slate-50 rounded-lg p-4">
               <p className="text-sm text-slate-600">
                 No component breakdown is available for this report.
               </p>
             </div>
           ) : hasRisks ? (
-            <div className="bg-slate-50 rounded-lg p-4 mb-6">
+            <div className="bg-slate-50 rounded-lg p-4">
               <p className="text-sm text-slate-600 mb-2">
                 {report.result_kind === 'vehicle_prediction'
                   ? 'Inspection priorities, not diagnosed faults'
                   : 'Comparison patterns, not diagnosed faults'}
               </p>
               <div className="space-y-2">
-                {topRisks.map((item) => (
-                  <div key={item.key} className="flex items-center gap-2">
-                    <AlertTriangle className={`w-4 h-4 ${
-                      item.risk >= HIGH_RISK_THRESHOLD ? 'text-red-500' : 'text-yellow-500'
-                    }`} aria-hidden="true" />
-                    <span className="text-sm text-slate-700">{item.label}</span>
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${
-                      item.risk >= HIGH_RISK_THRESHOLD
-                        ? 'bg-red-100 text-red-700'
-                        : 'bg-yellow-100 text-yellow-700'
-                    }`}>
-                      {Math.round(item.risk * 100)}%
-                    </span>
-                  </div>
-                ))}
+                {displayRisks.map(({ item, rank }) => {
+                  const percent = componentPercentText(item.risk);
+                  return (
+                    <div key={item.key} className="flex items-center gap-2">
+                      <AlertTriangle className={`w-4 h-4 ${
+                        rank === 1 ? 'text-red-500' : 'text-yellow-500'
+                      }`} aria-hidden="true" />
+                      <span className="text-sm text-slate-700">{item.label}</span>
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${
+                        rank === 1
+                          ? 'bg-red-100 text-red-700'
+                          : 'bg-yellow-100 text-yellow-700'
+                      }`}>
+                        {priorityLabel(rank, isPrediction)}
+                        {percent ? ` · ${percent}` : ''}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ) : (
-            <div className="bg-slate-50 rounded-lg p-4 mb-6">
+            <div className="bg-slate-50 rounded-lg p-4">
               <div className="flex items-center gap-2">
                 <Heart className="w-4 h-4 text-slate-600" aria-hidden="true" />
                 <p className="text-sm text-slate-700 font-medium">No component pattern is available</p>
@@ -359,18 +422,10 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
             </div>
           )}
 
-          {/* Divider */}
-          <div className="border-t border-slate-100 my-6" />
-
-          {/* Form Section */}
-          <h2 id="modal-title" className="text-xl font-semibold text-slate-900 mb-2">
-            Get matched with a garage
-          </h2>
-          <p className="text-slate-600 text-sm mb-6">
+          <p className="text-slate-600 text-sm">
             Enter your details and we'll find the right mechanic for your car.
           </p>
 
-          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             {/* Step 1: Email + Postcode (always visible) */}
             <div className="space-y-3">
               <Input
@@ -406,6 +461,7 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
 
             {/* Step 2: Revealed after email + postcode are valid */}
             <div
+              inert={!step1Complete}
               className={`space-y-5 transition-all duration-500 ease-in-out ${
                 step1Complete
                   ? 'max-h-[2000px] opacity-100'
@@ -566,8 +622,10 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
                 </label>
               </div>
             </div>
+        </div>
 
-            {/* API Error Message */}
+        {/* Fixed footer: error and primary CTA stay visible while the middle scrolls */}
+        <div className="shrink-0 space-y-3 border-t border-slate-100 px-6 py-4">
             {error && (
               <div className="bg-red-50 text-red-700 px-4 py-3 rounded-lg text-sm" role="alert">
                 {error}
@@ -581,7 +639,6 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
               fullWidth
               loading={isSubmitting}
               disabled={!isFormValid}
-              className="mt-2"
             >
               {ctaText || (risk.value > 50
                 ? 'Request a pre-MOT inspection'
@@ -590,10 +647,11 @@ const GarageFinderModal: React.FC<GarageFinderModalProps> = ({
                 : 'Find Garages Near Me'
               )}
             </Button>
-          </form>
         </div>
+        </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
