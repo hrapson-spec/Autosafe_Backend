@@ -12,23 +12,23 @@
       }
     },
     "App.tsx": {
-      "sha256": "c2ad45186770ae7bb1f97448c5e14086ae323328777d46dedcdec8c97d446ea0",
+      "sha256": "86ccb2ca4c43c6a5342cf30b834d413357b5e0764c51c42af5b7644c3019bf64",
       "significant_revision": "2026-10-02",
       "reason": "Restore the original homepage subtitle and Free & instant badge at the owner\u2019s instruction",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
-        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
+        "reason": "registration-only lookup form, SEO handoff auto-submit flag and footer wiring"
       }
     },
     "components/HeroForm.tsx": {
-      "sha256": "5b939abe424d6397abbfaaac07c2f4ba40c07f833f48e646543a23d12e6ba1eb",
+      "sha256": "a58472728595c9aca086e4d1a833040cec67278fbe1e61f040eb5af5aaf638f7",
       "significant_revision": "2026-07-18",
       "reason": "f30bc38 2026-07-18: social-proof copy removed",
       "last_change": {
-        "date": "2026-07-18",
-        "significant": true,
-        "reason": "f30bc38 2026-07-18: social-proof copy removed"
+        "date": "2026-12-05",
+        "significant": false,
+        "reason": "registration-only lookup form, SEO handoff auto-submit flag and footer wiring"
       }
     },
     "components/Icons.tsx": {
@@ -62,13 +62,13 @@
       }
     },
     "components/ui/Input.tsx": {
-      "sha256": "c8e7c8da8455336d8aa8dc273329040de54496fbe42236f7e63be82a34d056fe",
+      "sha256": "dc96e87d5b9369fe157464bb0c0318f2e91ab8ae255fba7785be2fbbc5ed3ee8",
       "significant_revision": "2026-01-19",
       "reason": "1d422ba 2026-01-19: created (UI primitive); later edit is accessibility markup",
       "last_change": {
-        "date": "2026-01-21",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "03b26db accessibility attributes"
+        "reason": "registration-only lookup form, SEO handoff auto-submit flag and footer wiring"
       }
     },
     "components/ui/Button.tsx": {
@@ -92,13 +92,13 @@
       }
     },
     "templates/seo_base.html": {
-      "sha256": "f0ea8bfd8e9fab0da96720aa1a16c59fd95a9804c3918a338f57d7042399a20f",
+      "sha256": "7e3119d8e928b16a1f0cd8003933141500002ce0b62181d3d519d8e952f1dc16",
       "significant_revision": "2026-02-06",
       "reason": "6b9ff53 2026-02-06: shared layout created; every later edit (disclaimer footer, nav/CTA copy, consent gate, styling, Umami tag, footer link targets, lang) is boilerplate",
       "last_change": {
         "date": "2026-12-05",
         "significant": false,
-        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
+        "reason": "registration-only lookup form, SEO handoff auto-submit flag and footer wiring"
       }
     },
     "templates/seo_index.html": {
