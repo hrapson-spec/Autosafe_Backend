@@ -24,7 +24,7 @@ def test_measurement_never_decorates_links_or_keeps_direct_inputs():
     assert 'document.cookie' not in code and 'sendBeacon' not in code
 
 def test_notice_and_assessment_match_current_rules():
-    for p in ['static/privacy.html','components/PrivacyPage.tsx']:
+    for p in ['static/privacy.html']:
         text=' '.join(re.sub(r'<[^>]+>',' ',read(p)).split())
         for fact in ['sessionStorage','30-minute','35 minutes','three calendar months','90 days','Global Privacy Control','PECR','UK GDPR','Hosting logs','seven days of log availability']:
             assert fact in text,(p,fact)

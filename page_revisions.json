@@ -2,23 +2,23 @@
   "_rule": "lastmod = max(dataset artifact revision where the page renders dataset figures, significant_revision of every source that renders the page). significant_revision moves only when the author records a change as --significant (main content); boilerplate, footer, markup, styling, analytics and language-tag edits are --non-significant. No runtime clock is used.",
   "files": {
     "index.html": {
-      "sha256": "97b3574920c1827340fd98053d7b86c42c3f70cf09967a58f219c8fa4dc4ffd3",
+      "sha256": "1b3e672d1768e8cf4362edeaf834d3d074603a7eb23a9b024755545faa9c52c2",
       "significant_revision": "2026-10-02",
       "reason": "OA-002: align public result modes, remove unsupported age/category claims and correct sourced visibility and retest guidance",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Bounded measurement and privacy controls; no main public-page content change"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "App.tsx": {
-      "sha256": "f17ba43c8a110c59457c52c3225af3765133c64fdf3f9c1e526400b435af4112",
+      "sha256": "c2ad45186770ae7bb1f97448c5e14086ae323328777d46dedcdec8c97d446ea0",
       "significant_revision": "2026-10-02",
       "reason": "Restore the original homepage subtitle and Free & instant badge at the owner\u2019s instruction",
       "last_change": {
-        "date": "2026-10-13",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Tailwind v4 style-preservation class; no homepage content change"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "components/HeroForm.tsx": {
@@ -82,43 +82,43 @@
       }
     },
     "seo_pages.py": {
-      "sha256": "73b812af2244acfdc7db567ed47989348012e192b546296d378480a9b3cea453",
+      "sha256": "d4bb83eb3299dd9635fbff909a7a71d3067cc269911e316ddf4656d3b4a31bde",
       "significant_revision": "2026-07-11",
       "reason": "f34319e 2026-07-11: retired local/insight pages; reworded Python-built page text (404 messages, link selection)",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Route five existing pilot pages to separate content templates; empty extension blocks preserve all other rendered pages and their revision dates"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "templates/seo_base.html": {
-      "sha256": "384bcaab07b37d96dd71ab3a93ed44cd76bcbff54a86c0e51632f1f4758545d3",
+      "sha256": "f0ea8bfd8e9fab0da96720aa1a16c59fd95a9804c3918a338f57d7042399a20f",
       "significant_revision": "2026-02-06",
       "reason": "6b9ff53 2026-02-06: shared layout created; every later edit (disclaimer footer, nav/CTA copy, consent gate, styling, Umami tag, footer link targets, lang) is boilerplate",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Bounded measurement and privacy controls; no main public-page content change"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "templates/seo_index.html": {
-      "sha256": "c0009297b6b15f4ba3517f8c30a53b6941d4a16dbb16aa611f0d031c732904ff",
-      "significant_revision": "2026-07-11",
-      "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy",
+      "sha256": "5a966a913aec4854abce5f5926fcf2b22cd2fcffd324fdddab4b93c24893111a",
+      "significant_revision": "2026-12-05",
+      "reason": "WP3: index intro uses plain dataset wording",
       "last_change": {
-        "date": "2026-10-02",
-        "significant": false,
-        "reason": "Bounded measurement and privacy controls; no main public-page content change"
+        "date": "2026-12-05",
+        "significant": true,
+        "reason": "WP3: index intro uses plain dataset wording"
       }
     },
     "templates/seo_pillar_k7.html": {
-      "sha256": "45ea283c8c581c6730454eb544d7ab2b837771a7bd60970261a9d221b63e9464",
-      "significant_revision": "2026-07-11",
-      "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy",
+      "sha256": "ec9fdb4d46de881fdeb9614998a4192dd0214abe260b0366647610ecf091ef2d",
+      "significant_revision": "2026-12-05",
+      "reason": "WP3: methodology page rewritten for the live product (model estimate, group comparison, dataset reference); removed contradicted sentence and developer wording",
       "last_change": {
-        "date": "2026-07-11",
+        "date": "2026-12-05",
         "significant": true,
-        "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy"
+        "reason": "WP3: methodology page rewritten for the live product (model estimate, group comparison, dataset reference); removed contradicted sentence and developer wording"
       }
     },
     "templates/seo_component_hub.html": {
@@ -132,33 +132,33 @@
       }
     },
     "templates/seo_make.html": {
-      "sha256": "b86ee31814ff7a00ef0c907c208235c90680a614807711c9653e19aab8fb3591",
+      "sha256": "8836f40a081f0a349e1a5b4708e41a361b28a6e3ebb592fde28a435cc1c764a4",
       "significant_revision": "2026-07-11",
       "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Bounded measurement and privacy controls; no main public-page content change"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "templates/seo_model.html": {
-      "sha256": "b8050bf5f68061f4cf293b0386a8becb5a64a0dba096544e730f6d2ddfeeec1a",
+      "sha256": "a7626ca6b870c891180f51cdeb579330badde9f6e4f60c7d8826c87c9e877e18",
       "significant_revision": "2026-07-11",
       "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Add scoped extension points and remove hidden FAQ markup only on pilot data pages; improve comparison contrast and display existing age-band sample evidence"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "templates/seo_compare.html": {
-      "sha256": "f5f5fec37a2cfdc36655e154e085edddffcf613b0635d0488c12cb93e9a37b0c",
+      "sha256": "4e4c4aafe9c03414984e4155ccdaac17512517cf5f3108474dd9a97c32ff51d6",
       "significant_revision": "2026-07-11",
       "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Add scoped extension points and remove hidden FAQ markup only on pilot data pages; improve comparison contrast and display existing age-band sample evidence"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "templates/pilot_corsa.html": {
@@ -192,13 +192,13 @@
       }
     },
     "templates/pilot_clio208.html": {
-      "sha256": "029b52b92386d9e28f56c90b6af2ee101687674caf0f01688e1404a6a5a21308",
+      "sha256": "25fd16d5d7b4f3f0d2fd13aa6c54c1d1c07a79462805c28b3232f677c094cc2d",
       "significant_revision": "2026-10-13",
       "reason": "Batch 1 approved route-specific titles, descriptions and opening copy",
       "last_change": {
-        "date": "2026-10-13",
-        "significant": true,
-        "reason": "Batch 1 approved route-specific titles, descriptions and opening copy"
+        "date": "2026-12-05",
+        "significant": false,
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "templates/pilot_polofiesta.html": {
@@ -222,13 +222,13 @@
       }
     },
     "templates/seo_model_age.html": {
-      "sha256": "e25a4507cda3d1290e22c21d3b3a70683984e17564754a1fcfb7f0ab126b1361",
+      "sha256": "2bbde80bd12c3fc6d67c79139fb5839dffd740f7cbff1ba5aca79419b20631f9",
       "significant_revision": "2026-07-11",
       "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy",
       "last_change": {
-        "date": "2026-07-11",
-        "significant": true,
-        "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy"
+        "date": "2026-12-05",
+        "significant": false,
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "templates/seo_component.html": {
@@ -242,113 +242,113 @@
       }
     },
     "static/terms.html": {
-      "sha256": "cdc86afa4623f1282cca58d2652f3eea42c7112554353578ed6c6ac90ca8afdc",
+      "sha256": "db6b9c8dafe6a325379e5d11e2a1e292fa694108482d9a2d7205539b812018d5",
       "significant_revision": "2026-07-17",
       "reason": "85f737d 2026-07-17: legal copy describes both result states",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Bounded measurement and privacy controls; no main public-page content change"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "static/privacy.html": {
-      "sha256": "a079458fc0ea171b1e1a0ace92a21980428812bf6b9ca6acd5f9ae0314c00e6f",
-      "significant_revision": "2026-10-02",
-      "reason": "Clarify the visible objection fallback when lasting browser preference storage is unavailable",
+      "sha256": "b144d6e26c5729795fb49b01886e6ad23b684a20c2aa1a0ae2203ed819bde73b",
+      "significant_revision": "2026-12-05",
+      "reason": "WP3: measurement-choices text updated (footer link, dismissible notice)",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": true,
-        "reason": "Clarify the visible objection fallback when lasting browser preference storage is unavailable"
+        "reason": "WP3: measurement-choices text updated (footer link, dismissible notice)"
       }
     },
     "static/guides/mot-checklist.html": {
-      "sha256": "90b6da74f872249e04b6a1e3fb3bbe82792bad98e4a80fb7feed9271129c9ab5",
+      "sha256": "c5ae4f32165a1a3a9191f5479c9efb59ae0e0b4a3f1db0ad539134932bf0552b",
       "significant_revision": "2026-10-02",
       "reason": "Seven existing-page pilot: sourced cost and checklist guidance, distinct model and comparison reading guidance with a clear route to vehicle records",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Fix the two pilot guides narrow legacy container and low-contrast inherited colours; responsive reading width and accessible links"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "static/guides/common-mot-failures.html": {
-      "sha256": "1656e25002ea93607647e8c564b145eae11b3aeec8746f4bdfdd7234165e7908",
+      "sha256": "a4426a8deeaf8f41ae324c4907f388334dcf31d760ff2ddb9bc79a8febf6e11d",
       "significant_revision": "2026-10-02",
       "reason": "OA-002: align public result modes, remove unsupported age/category claims and correct sourced visibility and retest guidance",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Bounded measurement and privacy controls; no main public-page content change"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "static/guides/when-is-mot-due.html": {
-      "sha256": "e91c0b0a545bf6de27fc77849002111f5cbdca5353ad908169fe91f4f951f986",
+      "sha256": "3556b601c3db742cc403c28cef6b306bdd56ab003b37d27bf386b14cb4d4d81b",
       "significant_revision": "2026-07-11",
       "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy (guide body/FAQ copy)",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Bounded measurement and privacy controls; no main public-page content change"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "static/guides/mot-failure-rates-by-car.html": {
-      "sha256": "82d51467c8688851806749b7c4a686ce719e583f65e06d6b0742164ad8d68ca6",
-      "significant_revision": "2026-10-02",
-      "reason": "OA-002: align public result modes, remove unsupported age/category claims and correct sourced visibility and retest guidance",
+      "sha256": "b2655a73a6bc6f7f82f05bb3657fb5e3dccf172bef5c3a538fe11e3dce5fc3a1",
+      "significant_revision": "2026-12-05",
+      "reason": "WP3: plain-English dataset wording replaces developer terms in main copy and metadata",
       "last_change": {
-        "date": "2026-10-02",
-        "significant": false,
-        "reason": "Bounded measurement and privacy controls; no main public-page content change"
+        "date": "2026-12-05",
+        "significant": true,
+        "reason": "WP3: plain-English dataset wording replaces developer terms in main copy and metadata"
       }
     },
     "static/guides/mot-rules-2026.html": {
-      "sha256": "634843e5a191afd653eaf7a47201a6671599db493f1cbbb31bcad7065fd94ed8",
+      "sha256": "d4fb52dba1d7a5330f906de914c88236ece650b6b3f738aaddc4862c02fc165e",
       "significant_revision": "2026-10-02",
       "reason": "OA-002: remove repeated unsupported annual failure-rate claims from cost and rules guides",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Bounded measurement and privacy controls; no main public-page content change"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "static/guides/mot-defect-categories.html": {
-      "sha256": "8efd6d0f0df90ddb7f367d72b8270f17f379df321f866dbe946bae99216273ab",
+      "sha256": "2f35710bb4f8e0eed23ff0e54fc0081b35543b7e42a3ccecde09db66a118692d",
       "significant_revision": "2026-07-11",
       "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy (guide body/FAQ copy)",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Bounded measurement and privacy controls; no main public-page content change"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "static/guides/mot-cost.html": {
-      "sha256": "c86fd6aa380a2b1ec517781a2e363347f41271960894387728668df93b6f2fa0",
+      "sha256": "6e93d0988397ea695c472b497b8e57299eeb8c46bdae722d1a1c65156e4c77ef",
       "significant_revision": "2026-10-02",
       "reason": "Seven existing-page pilot: sourced cost and checklist guidance, distinct model and comparison reading guidance with a clear route to vehicle records",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Fix the two pilot guides narrow legacy container and low-contrast inherited colours; responsive reading width and accessible links"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "static/guides/mot-history-check.html": {
-      "sha256": "c6cc447caef64943c305c13fc2e3e9796204cc24dcdc223c82ccec9a7a429e9b",
+      "sha256": "00fec2ee076203e1b5178738f658d22e4d07619bdcb20b3216fd28a21ec01ec8",
       "significant_revision": "2026-07-11",
       "reason": "f34319e 2026-07-11: RC1 truth remediation rewrote titles, descriptions and body copy (guide body/FAQ copy)",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Bounded measurement and privacy controls; no main public-page content change"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     },
     "static/guides/first-mot-guide.html": {
-      "sha256": "34925e3d3110124847115524b79487c6079a91e0a1a662b2a91cd27979268fa4",
+      "sha256": "59fcfb28a053d27f499e2441862a2f821db839c640a57b1af77cff5cb04c28da",
       "significant_revision": "2026-10-02",
       "reason": "OA-002: remove first-test claims inferred from age bands and correct repeated visibility guidance",
       "last_change": {
-        "date": "2026-10-02",
+        "date": "2026-12-05",
         "significant": false,
-        "reason": "Bounded measurement and privacy controls; no main public-page content change"
+        "reason": "footer, link styles, consent/notice markup, plain-English wording of method notes; no main-content change"
       }
     }
   }

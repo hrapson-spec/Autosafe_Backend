@@ -90,7 +90,7 @@ DVSA data.{% endblock %}
 
 <h1>{{ make_display }} MOT Failure Rates</h1>
 <p>MOT failure rates for <strong>{{ models|length }} {{ make_display }} models</strong>, ranked from highest to lowest
-  failure rate. The checked-in dataset contains {{ "{:,}".format(dataset_total_tests) }} recorded DVSA MOT tests.</p>
+  failure rate. The recorded dataset contains {{ "{:,}".format(dataset_total_tests) }} recorded DVSA MOT tests.</p>
 
 <h2>{{ make_display }} Recorded MOT Overview</h2>
 {% if models %}
@@ -139,7 +139,7 @@ DVSA data.{% endblock %}
 
 <div class="methodology">
   <p><strong>How we calculate failure rates:</strong> Rates are weighted averages across all mileage bands for each
-    model group. Only groups with 100+ test records are shown. The checked-in data contains {{
+    model group. Only groups with 100+ test records are shown. The recorded dataset contains {{
     "{:,}".format(dataset_total_tests) }} tests and {{ "{:,}".format(dataset_total_failures) }} failures.</p>
 </div>
 
