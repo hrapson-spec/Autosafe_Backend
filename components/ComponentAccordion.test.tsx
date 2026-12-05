@@ -69,7 +69,10 @@ describe('ComponentAccordion', () => {
     expect(within(tyresPanel).getByText(priorityLabel(2))).toBeInTheDocument();
     expect(within(brakesPanel).getAllByRole('listitem').length).toBeGreaterThanOrEqual(2);
     expect(within(brakesPanel).getAllByRole('listitem').length).toBeLessThanOrEqual(3);
-    expect(within(tyresPanel).getByText(/1\.6 mm/)).toBeInTheDocument();
+    expect(within(tyresPanel).getByText(/1\.6 mm across the central three-quarters/)).toBeInTheDocument();
+    // MOT manual 1.1.6 / 1.4: parking brake lever travel is the owner-visible check; no slope test (unsafe if the brake is weak).
+    expect(within(brakesPanel).getByText(/parking brake on level ground/)).toBeInTheDocument();
+    expect(within(brakesPanel).queryByText(/slope/i)).not.toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/%/);
     expect(document.body.textContent).not.toMatch(/automatic(ally)? fail/i);
   });

@@ -66,7 +66,16 @@ _READ_RESULT_TYPE = "READ"
 _NO_COMPONENT = re.compile(
     r"emissions?|carbon monoxide|hydrocarbons?|\bco content\b|\blambda\b|smoke|"
     r"particulates?|\bdpf\b|\bmil\b|malfunction indicator|\bobd\b|opacity|"
-    r"catalytic|adblue"
+    r"catalytic|adblue|exhaust gas recirculation|\begr\b|"
+    # Items the report has no category for, or that the DVSA manual files
+    # under a different section than a keyword suggests (measured against
+    # the DVSA item lookups, SITE_SPEC_20261205 mapper check): a tyre
+    # retaining ring is a road-wheel item; a bonnet latch sits under the
+    # driver's-view section; a sub-frame is filed under suspension about as
+    # often as under body.
+    r"retaining ring|tyre ring|\bbonnet\b|sub-?frames?|"
+    # Not-tested items say nothing about the condition of the item.
+    r"\bnot tested\b|do not use failure"
 )
 
 # Phrases removed before matching, so they cannot create a false hit:
@@ -80,6 +89,17 @@ _STRIP_PATTERNS = [
     re.compile(r"\b(?:brake|stop)\s+(?:lamps?|lights?)\b"),
     re.compile(r"(?<!hazard )\bwarning\s+(?:lamps?|lights?|indicators?)\b"),
     re.compile(r"\b(?:pressure|monitoring|fuel|oil|temperature|service)\s+indicators?\b"),
+    # "(found during steering lock to lock check)" says where a defect was
+    # noticed, not which system it belongs to.
+    re.compile(r"\(?found during [^)]*\)?"),
+    # "attached to chassis or axle", "movement to chassis/bodywork": the
+    # chassis is a place of attachment for another component, not the item.
+    re.compile(r"\b(?:to|in|on|from|with)\s+(?:the\s+)?chassis(?:/body(?:work)?)?(?:\s+or\s+axle)?"),
+    # A towbar coupling indicator and a gauge-or-indicator are not lamps; the
+    # body of a steering ram is not bodywork.
+    re.compile(r"\b(?:coupling|tow ?bar)\s+indicators?\b"),
+    re.compile(r"\bgauges?\s+or\s+indicators?\b|\bindicators?\s+or\s+gauges?\b"),
+    re.compile(r"\brams?\s+body\b|\bram\b"),
 ]
 _BRAKE_LAMP = re.compile(r"\b(?:brake|stop)\s+(?:lamps?|lights?)\b")
 
@@ -91,22 +111,27 @@ _BRAKE_LAMP = re.compile(r"\b(?:brake|stop)\s+(?:lamps?|lights?)\b")
 _LAMP_NOUN = r"(?:lamps?|lights?|lens(?:es)?)"
 _STRONG: Dict[str, "re.Pattern[str]"] = {
     "brakes": re.compile(
-        r"brak(?:e|es|ing)|\babs\b|caliper|brake servo|\bservo\b"
+        r"brak(?:e|es|ing)|\babs\b|caliper|\bservos?\b|stability control|"
+        r"anti-?lock|decelerometer"
     ),
     "suspension": re.compile(
         r"suspension|shock ?absorbers?|\bdampers?\b|coil springs?|road springs?|"
         r"leaf springs?|anti-?roll|stabili[sz]er|drop link|wishbone|"
         r"(?:mc ?pherson|macpherson)\s+struts?|"
-        r"(?:upper|lower|control|trailing|radius)\s+arms?"
+        r"(?:upper|lower|control|trailing|radius)\s+arms?|"
+        r"torsion bars?|stub axles?|shackles?|axle beam|king pins?"
     ),
-    "tyres": re.compile(r"\btyres?\b|\btires?\b|tyre tread|tread depth"),
+    "tyres": re.compile(
+        r"\btyres?\b|\btires?\b|tyre tread|tread depth|\btread\b|side ?wall|"
+        r"ply or cords|valve stem"
+    ),
     "steering": re.compile(
-        r"steering|track rod|tie rod|power steering"
+        r"steering|track rod|tie rod|power steering|drop arm|drag link"
     ),
     "visibility": re.compile(
         r"windscreen|windshield|wipers?\b|windscreen wash|screen ?wash|"
         r"washer (?:bottle|jets?|pump|system)|\bmirrors?\b|view of the road|"
-        r"driver'?s? view"
+        r"driver'?s? view|indirect vision|washer (?:liquid|fluid)"
     ),
     "lamps": re.compile(
         r"head ?" + _LAMP_NOUN + r"|"
@@ -115,16 +140,21 @@ _STRONG: Dict[str, "re.Pattern[str]"] = {
         + _LAMP_NOUN + r"|"
         r"\bsidelights?\b|\b(?:dipped|main) beam|"
         r"hazard\s+(?:warning\s+)?" + _LAMP_NOUN + r"|"
-        r"\bindicators?\b|\bflashers?\b|reflectors?\b|\bbulbs?\b"
+        r"\bindicators?\b|\bflashers?\b|reflectors?\b|\bbulbs?\b|"
+        r"electrical|\bwiring\b|side repeaters?|\brepeaters?\b|\bhorn\b|"
+        r"tell-?tales?|flashing|\bbatter(?:y|ies)\b|\bsirens?\b"
     ),
     "body": re.compile(
-        r"exhaust|sub-?frame|chassis|\bbumper\b|\bsill\b|\bbonnet\b|bodywork|"
-        r"\bbody\b|seat ?belt"
+        r"exhaust|chassis|\bbumpers?\b|\bsill\b|bodywork|\bbody\b|tow ?bar|"
+        r"tailgates?|dropsides?|\bboot\b|pillars?|structural rigidity"
     ),
 }
 _WEAK: Dict[str, "re.Pattern[str]"] = {
-    "suspension": re.compile(r"ball joints?|\bbush(?:es)?\b|\bbushing\b"),
-    "body": re.compile(r"corrod|corrosion|\brust"),
+    "suspension": re.compile(r"\bbush(?:es)?\b|\bbushing\b"),
+    # "Underside corroded" is a common tester-typed advisory (not a standard
+    # DVSA text, so absent from the scoring corpus). Weak: any specific
+    # component noun ("brake pipes on underside corroded") still wins.
+    "body": re.compile(r"\bunderside\b"),
 }
 
 
