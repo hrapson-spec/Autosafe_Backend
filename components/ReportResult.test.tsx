@@ -254,7 +254,7 @@ describe('ReportResult', () => {
     expect(within(checks).queryByText('Body & Chassis')).not.toBeInTheDocument();
   });
 
-  it('keeps sample counts, confidence, repair estimates, and component percentages out of both result states', () => {
+  it('keeps sample counts, confidence and component percentages out of both result states; the repair estimate appears only in its labelled summary', () => {
     const { rerender } = render(
       <ReportResult
         report={fixtureVehiclePrediction}
@@ -265,7 +265,9 @@ describe('ReportResult', () => {
 
     expect(screen.queryByText(/1,842|1842/)).not.toBeInTheDocument();
     expect(screen.queryByText(/High confidence/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/£320|£180|£460/)).not.toBeInTheDocument();
+    // R5 / Phase 2: the report-level figure is shown, labelled as the
+    // expected bill if the car fails, never as a per-component price.
+    expect(screen.getByTestId('repair-cost-summary')).toHaveTextContent('£180–£460');
     expect(screen.queryByText('18%')).not.toBeInTheDocument();
     expect(screen.queryByText('9%')).not.toBeInTheDocument();
     expect(screen.queryByText('7%')).not.toBeInTheDocument();
@@ -280,7 +282,7 @@ describe('ReportResult', () => {
 
     expect(screen.queryByText(/47 recorded MOT tests|47 tests/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Low confidence/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/£480|£260|£720/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('repair-cost-summary')).toHaveTextContent('£260–£720');
     expect(screen.queryByText('22%')).not.toBeInTheDocument();
     expect(screen.queryByText('15%')).not.toBeInTheDocument();
     expect(screen.queryByText('8%')).not.toBeInTheDocument();

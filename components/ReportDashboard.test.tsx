@@ -251,6 +251,25 @@ describe('ReportDashboard final layout', () => {
     expect(await screen.findByText('Report sent! Check your inbox.')).toBeVisible();
   });
 
+  it('emails rank labels for components, never a per-component percentage (R4)', async () => {
+    const user = userEvent.setup();
+    render(<ReportDashboard report={fixtureVehiclePrediction} onReset={vi.fn()} />);
+    const form = screen.getByText('Email me this report').closest('form') as HTMLFormElement;
+    await user.type(within(form).getByPlaceholderText('your@email.com'), 'owner@example.com');
+    await user.click(within(form).getByRole('button', { name: 'Send' }));
+
+    await waitFor(() => expect(submitReportEmailMock).toHaveBeenCalledTimes(1));
+    const payload = submitReportEmailMock.mock.calls[0][0];
+    expect(payload.common_faults.map((f) => f.risk_level)).toEqual([
+      'Top priority',
+      'Worth checking',
+      'Worth checking',
+    ]);
+    expect(JSON.stringify(payload.common_faults)).not.toContain('%');
+    expect(payload.repair_cost_min).toBe(180);
+    expect(payload.repair_cost_max).toBe(460);
+  });
+
   it('does not emit analytics events that belonged to the retired experiment branches', () => {
     render(<ReportDashboard report={fixtureExactHigh} onReset={vi.fn()} />);
 

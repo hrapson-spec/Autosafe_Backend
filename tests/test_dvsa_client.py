@@ -198,3 +198,22 @@ class TestFetchRetryConfig(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_parse_response_carries_odometer_result_type():
+    """odometerResultType is passed through verbatim; absent means None."""
+    client = _client()
+    base = {
+        'registration': 'AB12CDE', 'make': 'FORD', 'model': 'FIESTA',
+        'motTests': [{
+            'completedDate': '2026-06-12T10:00:00.000Z', 'testResult': 'PASSED',
+            'expiryDate': '2027-06-11', 'odometerValue': '1000',
+            'odometerUnit': 'mi', 'motTestNumber': '1', 'defects': [],
+            'odometerResultType': 'UNREADABLE',
+        }],
+    }
+    history = client._parse_response('AB12CDE', base)
+    assert history.mot_tests[0].odometer_result_type == 'UNREADABLE'
+    del base['motTests'][0]['odometerResultType']
+    history = client._parse_response('AB12CDE', base)
+    assert history.mot_tests[0].odometer_result_type is None

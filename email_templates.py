@@ -6,6 +6,7 @@ Uses Jinja2 templating with autoescape enabled to prevent XSS attacks.
 All user-provided data is automatically HTML-escaped.
 """
 import os
+import re
 from typing import List, Dict, Optional
 from jinja2 import Environment, BaseLoader, select_autoescape
 
@@ -31,6 +32,57 @@ def _get_risk_level(failure_risk: float) -> tuple:
 
 
 _VEHICLE_COMPARISON_SCOPES = {"exact_band", "age_band_only", "model_average"}
+
+# RULING R4 (SITE_SPEC_20261205): per-category weights are hand-set
+# heuristics, not calibrated probabilities, so no email ever prints a
+# per-component percentage. The browser sends one of these rank labels; an
+# older client's "NN%" value is replaced by the label for its list position.
+_PREDICTION_FAULT_LABELS = ("Top priority", "Worth checking")
+_COMPARISON_FAULT_LABELS = ("Most common pattern", "Also common")
+_KNOWN_FAULT_LABELS = frozenset(_PREDICTION_FAULT_LABELS + _COMPARISON_FAULT_LABELS)
+
+
+_LEGACY_PERCENT = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*%\s*$")
+
+
+def _legacy_percent(fault: Dict) -> Optional[float]:
+    level = fault.get("risk_level")
+    if not isinstance(level, str):
+        return None
+    match = _LEGACY_PERCENT.match(level)
+    return float(match.group(1)) if match else None
+
+
+def normalise_fault_labels(common_faults: List[Dict], match_scope: Optional[str] = None) -> List[Dict]:
+    """Copy of ``common_faults`` whose risk_level is always a rank label.
+
+    A known label is kept; anything else (including a legacy "12%" string)
+    is replaced by the label for the list position and the result kind.
+    When legacy "NN%" values are present (an older cached frontend sends the
+    components in fixed category order, not risk order) the list is first
+    ranked by that number, descending and stable, so the label follows the
+    risk rather than the category's position; entries without a number keep
+    their relative order after the numbered ones; entries that already carry
+    a rank label stay ahead of numbered ones. The number itself is never
+    returned. Only ``component`` and ``risk_level`` survive.
+    """
+    labels = _PREDICTION_FAULT_LABELS if _is_prediction(match_scope) else _COMPARISON_FAULT_LABELS
+    faults = [fault for fault in (common_faults or []) if isinstance(fault, dict)]
+    if any(_legacy_percent(fault) is not None for fault in faults):
+        def _rank_key(fault: Dict) -> tuple:
+            if fault.get("risk_level") in _KNOWN_FAULT_LABELS:
+                return (0, 0.0)  # an explicit label already ranks the entry
+            number = _legacy_percent(fault)
+            return (1, -number) if number is not None else (2, 0.0)
+
+        faults = sorted(faults, key=_rank_key)
+    cleaned: List[Dict] = []
+    for index, fault in enumerate(faults):
+        level = fault.get("risk_level")
+        if level not in _KNOWN_FAULT_LABELS:
+            level = labels[0] if index == 0 else labels[1]
+        cleaned.append({"component": str(fault.get("component") or "Unknown")[:80], "risk_level": level})
+    return cleaned
 
 
 def _is_prediction(match_scope: Optional[str]) -> bool:
@@ -654,6 +706,7 @@ def generate_report_email(
         Dict with 'subject', 'html', and 'text' keys
     """
     failure_rate_percent = round(failure_risk * 100)
+    common_faults = normalise_fault_labels(common_faults, match_scope)
 
     # MOT expiry display
     mot_display = ""
@@ -679,10 +732,8 @@ def generate_report_email(
         </tr>
     """)
     for fault in common_faults[:6]:
-        level = fault.get('risk_level', 'Low')
-        if level == 'High':
-            bg_color, text_color = "#FEE2E2", "#DC2626"
-        elif level == 'Medium':
+        level = fault.get('risk_level', 'Worth checking')
+        if level in ('Top priority', 'Most common pattern'):
             bg_color, text_color = "#FEF3C7", "#D97706"
         else:
             bg_color, text_color = "#DBEAFE", "#2563EB"
@@ -810,9 +861,8 @@ def generate_report_email(
 
     # Plain text version
     fault_text = ""
-    _fault_suffix = "priority" if _is_prediction(match_scope) else "recorded rate"
     for fault in common_faults[:6]:
-        fault_text += f"  - {fault.get('component', 'Unknown')}: {fault.get('risk_level', 'Unknown')} {_fault_suffix}\n"
+        fault_text += f"  - {fault.get('component', 'Unknown')}: {fault.get('risk_level', 'Worth checking')}\n"
 
     text_template = _jinja_env.from_string("""
 AUTOSAFE VEHICLE REPORT

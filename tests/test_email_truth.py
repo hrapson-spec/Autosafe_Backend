@@ -14,6 +14,7 @@ from email_templates import (  # noqa: E402
     generate_mot_reminder_confirmation,
     generate_mot_reminder_28d,
     generate_report_email,
+    normalise_fault_labels,
 )
 from main import app  # noqa: E402
 from send_mot_reminders import get_due_reminders  # noqa: E402
@@ -325,3 +326,120 @@ def test_comparison_emails_unchanged_by_prediction_support():
     copy = _all_copy(message)
     assert "comparable-vehicle mot failure rate" in copy
     assert "predict" not in copy
+
+
+# --- R4: no per-component percentage in any email or stored lead ------------
+
+def test_report_email_renders_rank_labels_for_component_rows():
+    message = generate_report_email(
+        email="owner@example.com",
+        registration="AB12CDE",
+        vehicle_make="FORD",
+        vehicle_model="FIESTA",
+        vehicle_year=2018,
+        failure_risk=0.31,
+        match_scope="model_prediction",
+        common_faults=[
+            {"component": "Brakes", "risk_level": "Top priority"},
+            {"component": "Tyres", "risk_level": "Worth checking"},
+        ],
+    )
+    text = message["text"]
+    assert "Brakes: Top priority" in text
+    assert "Tyres: Worth checking" in text
+    assert "priority priority" not in text.lower()
+    assert "Top priority" in message["html"]
+    assert "Worth checking" in message["html"]
+
+
+def test_report_email_replaces_a_legacy_percentage_with_the_rank_label():
+    message = generate_report_email(
+        email="owner@example.com",
+        registration="AB12CDE",
+        vehicle_make="FORD",
+        vehicle_model="FIESTA",
+        vehicle_year=2018,
+        failure_risk=0.31,
+        match_scope="model_prediction",
+        common_faults=[
+            {"component": "Brakes", "risk_level": "18%"},
+            {"component": "Tyres", "risk_level": "9%"},
+        ],
+    )
+    assert "18%" not in message["text"] and "18%" not in message["html"]
+    assert "9%" not in message["text"] and "9%" not in message["html"]
+    assert "Brakes: Top priority" in message["text"]
+    assert "Tyres: Worth checking" in message["text"]
+
+
+def test_legacy_percentages_are_ranked_by_value_not_by_category_order():
+    # An old cached frontend sends components in fixed category order.
+    faults = [
+        {"component": "Brakes", "risk_level": "5%"},
+        {"component": "Suspension", "risk_level": "18%"},
+        {"component": "Tyres", "risk_level": "18%"},
+        {"component": "Steering", "risk_level": "9%"},
+    ]
+    cleaned = normalise_fault_labels(faults, "model_prediction")
+    assert [f["component"] for f in cleaned] == ["Suspension", "Tyres", "Steering", "Brakes"]  # stable ties
+    assert cleaned[0]["risk_level"] == "Top priority"
+    assert all(f["risk_level"] == "Worth checking" for f in cleaned[1:])
+    assert all(set(f) == {"component", "risk_level"} for f in cleaned)
+
+    message = generate_report_email(
+        email="owner@example.com", registration="AB12CDE", vehicle_make="FORD", vehicle_model="FIESTA",
+        vehicle_year=2018, failure_risk=0.31, match_scope="model_prediction", common_faults=faults,
+    )
+    assert "Brakes: Top priority" not in message["text"]
+    assert "Suspension: Top priority" in message["text"]
+    assert "18%" not in message["text"] and "18%" not in message["html"]
+
+
+def test_rank_labels_without_percentages_keep_their_given_order():
+    faults = [
+        {"component": "Brakes", "risk_level": "Worth checking"},
+        {"component": "Tyres", "risk_level": "Top priority"},
+    ]
+    assert normalise_fault_labels(faults, "model_prediction") == faults
+
+
+def test_comparison_email_uses_comparison_labels():
+    message = generate_report_email(
+        email="owner@example.com",
+        registration="AB12CDE",
+        vehicle_make="FORD",
+        vehicle_model="FIESTA",
+        vehicle_year=2018,
+        failure_risk=0.27,
+        match_scope="exact_band",
+        common_faults=[{"component": "Brakes", "risk_level": "12%"}],
+    )
+    assert "Brakes: Most common pattern" in message["text"]
+
+
+def test_email_report_endpoint_stores_labels_not_percentages():
+    with (
+        patch("main.db.is_postgres_available", AsyncMock(return_value=True)),
+        patch("main.db.save_report_email_lead", AsyncMock(return_value="lead-1")) as save_lead,
+        patch("main.email_configured", return_value=False),
+    ):
+        response = client.post(
+            "/api/email-report",
+            json={
+                "email": "owner@example.com",
+                "registration": "AB12CDE",
+                "failure_risk": 0.27,
+                "match_scope": "model_prediction",
+                "common_faults": [
+                    {"component": "Brakes", "risk_level": "Top priority"},
+                    {"component": "Tyres", "risk_level": "9%"},
+                ],
+            },
+        )
+
+    assert response.status_code == 200, response.text
+    stored = save_lead.await_args.args[0]["common_faults"]
+    assert stored == [
+        {"component": "Brakes", "risk_level": "Top priority"},
+        {"component": "Tyres", "risk_level": "Worth checking"},
+    ]

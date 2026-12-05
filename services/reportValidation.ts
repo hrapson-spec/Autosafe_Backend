@@ -14,7 +14,9 @@
  * `undefined` (key missing, or explicitly set to undefined) is NOT
  * accepted for those; only the handful of fields types.ts marks with `?`
  * (mileage.observed_at, mileage.original_value, mileage.original_unit,
- * components.items, repair_estimate) tolerate an absent key --
+ * components.items, repair_estimate, mot_history and the component items'
+ * typical_cost_gbp / recent_advisories / failed_before -- additive, R11)
+ * tolerate an absent key --
  * mileage.original_value/original_unit are additive (Release 1): old
  * persisted 2.0 payloads recorded before those fields existed must still
  * validate. See reportApi.ts / reportValidation.test.ts for how this
@@ -27,9 +29,13 @@ import type {
   CohortMatchLevelV2,
   ComponentRiskItemV2,
   ConfidenceLevel,
+  CostRangeV2,
   LookupPredictionSourceV2,
   MatchScope,
   MileageSource,
+  MotDefectV2,
+  MotHistoryV2,
+  MotTestRecordV2,
   OdometerReadingV2,
   OdometerStatusV2,
   OdometerUnavailableReasonV2,
@@ -166,9 +172,42 @@ function isOptionalNullable<T>(x: unknown, guard: (v: unknown) => v is T): x is 
   return x === undefined || isNullable(x, guard);
 }
 
+const MAX_RECENT_ADVISORIES = 5;
+const MAX_ADVISORY_CHARS = 200;
+const MAX_MOT_TESTS = 40;
+const MAX_DEFECT_TEXT_CHARS = 300;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isIsoDate(x: unknown): x is string {
+  return isString(x) && ISO_DATE.test(x);
+}
+
+function isCostRangeV2(x: unknown): x is CostRangeV2 {
+  if (!isPlainObject(x)) return false;
+  return isNonNegativeInteger(x.min) && isNonNegativeInteger(x.max) && x.max >= x.min;
+}
+
+function isAdvisoryList(x: unknown): x is string[] {
+  return (
+    Array.isArray(x) &&
+    x.length <= MAX_RECENT_ADVISORIES &&
+    x.every((a) => isString(a) && a.length <= MAX_ADVISORY_CHARS)
+  );
+}
+
+/** The three evidence fields on a component item are additive (R11): an old
+ * persisted payload omits them, a new one may send null or a valid value. A
+ * PRESENT but malformed value is rejected. */
 function isComponentRiskItemV2(x: unknown): x is ComponentRiskItemV2 {
   if (!isPlainObject(x)) return false;
-  return isString(x.key) && isString(x.label) && isProbability(x.risk);
+  return (
+    isString(x.key) &&
+    isString(x.label) &&
+    isProbability(x.risk) &&
+    isOptionalNullable(x.typical_cost_gbp, isCostRangeV2) &&
+    isOptionalNullable(x.recent_advisories, isAdvisoryList) &&
+    isOptionalNullable(x.failed_before, isBoolean)
+  );
 }
 
 function isComponentRiskItemArray(x: unknown): x is ComponentRiskItemV2[] {
@@ -346,6 +385,55 @@ function isReportRepairEstimateV2(x: unknown): x is ReportRepairEstimateV2 {
   );
 }
 
+function isMotDefectV2(x: unknown): x is MotDefectV2 {
+  if (!isPlainObject(x)) return false;
+  return (
+    isString(x.type) && isString(x.text) && x.text.length <= MAX_DEFECT_TEXT_CHARS && isBoolean(x.dangerous)
+  );
+}
+
+function isMotTestRecordV2(x: unknown): x is MotTestRecordV2 {
+  if (!isPlainObject(x)) return false;
+  return (
+    isIsoDate(x.completed_date) &&
+    isString(x.result) &&
+    isOptionalNullable(x.odometer_value, isNonNegativeInteger) &&
+    isOptionalNullable(x.odometer_unit, isString) &&
+    isOptionalNullable(x.odometer_result_type, isString) &&
+    isOptionalNullable(x.expiry_date, isIsoDate) &&
+    Array.isArray(x.defects) &&
+    x.defects.every(isMotDefectV2)
+  );
+}
+
+/** Structural guard for MotHistoryV2. Mirrors report_contract.MotHistory,
+ * including its cross-field rules. */
+export function isMotHistoryV2(x: unknown): x is MotHistoryV2 {
+  if (!isPlainObject(x)) return false;
+  const structurallyValid = (
+    isBoolean(x.available) &&
+    isNonNegativeInteger(x.total_tests) &&
+    isNonNegativeInteger(x.passed) &&
+    isNonNegativeInteger(x.failed) &&
+    isOptionalNullable(x.latest_odometer, isNonNegativeInteger) &&
+    isOptionalNullable(x.latest_odometer_unit, (v): v is 'mi' | 'km' => v === 'mi' || v === 'km') &&
+    isOptionalNullable(x.avg_annual_miles, isNonNegativeInteger) &&
+    isBoolean(x.mileage_anomaly) &&
+    Array.isArray(x.tests) &&
+    x.tests.length <= MAX_MOT_TESTS &&
+    x.tests.every(isMotTestRecordV2)
+  );
+  if (!structurallyValid) return false;
+  const total = x.total_tests as number;
+  if ((x.passed as number) + (x.failed as number) > total) return false;
+  if ((x.tests as unknown[]).length > total) return false;
+  const hasValue = x.latest_odometer !== undefined && x.latest_odometer !== null;
+  const hasUnit = x.latest_odometer_unit !== undefined && x.latest_odometer_unit !== null;
+  if (hasValue !== hasUnit) return false;
+  if (x.available === false && (total !== 0 || (x.tests as unknown[]).length !== 0)) return false;
+  return true;
+}
+
 function isReportPersistenceV2(x: unknown): x is ReportPersistenceV2 {
   if (!isPlainObject(x)) return false;
   return isBoolean(x.saved) && isBoolean(x.share_available);
@@ -380,7 +468,8 @@ export function isReportV2(x: unknown): x is ReportV2 {
     isReportPersistenceV2(x.persistence) &&
     isOneOf(x.prediction_source, VALID_PREDICTION_SOURCES) &&
     isOneOf(x.vehicle_data_source, VALID_VEHICLE_DATA_SOURCES) &&
-    isNullable(x.note, isString)
+    isNullable(x.note, isString) &&
+    isOptionalNullable(x.mot_history, isMotHistoryV2)
   );
   if (!structurallyValid) return false;
 

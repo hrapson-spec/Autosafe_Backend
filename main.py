@@ -47,7 +47,7 @@ import report_service
 # Lead distribution
 from lead_distributor import distribute_lead
 from email_service import close_email_client, send_email, is_configured as email_configured
-from email_templates import generate_mot_reminder_confirmation, generate_report_email
+from email_templates import generate_mot_reminder_confirmation, generate_report_email, normalise_fault_labels
 
 # V55 imports
 from dvsa_client import (
@@ -2338,6 +2338,9 @@ async def email_report(request: Request, data: ReportEmailSubmission):
     """
     if not await db.is_postgres_available():
         raise HTTPException(status_code=503, detail="Service temporarily unavailable")
+
+    # R4: never store or send a per-component percentage; keep rank labels only.
+    data.common_faults = normalise_fault_labels(data.common_faults, data.match_scope)
 
     # Save lead
     lead_id = await db.save_report_email_lead({

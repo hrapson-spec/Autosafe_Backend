@@ -42,6 +42,13 @@ interface ComponentAccordionProps {
    * button.
    */
   renderExtras?: (item: ComponentRiskItemV2, rank: number) => React.ReactNode;
+  /**
+   * Evidence chips rendered under the row title, visible while the row is
+   * collapsed (real-record evidence only; never a percentage, R4).
+   */
+  renderBadges?: (item: ComponentRiskItemV2, rank: number) => React.ReactNode;
+  /** Rows shown before the "Show all categories" toggle. Defaults to 3. */
+  initialVisibleCount?: number;
 }
 
 function ComponentRow({
@@ -49,11 +56,13 @@ function ComponentRow({
   rank,
   onGetQuotes,
   renderExtras,
+  renderBadges,
 }: {
   item: ComponentRiskItemV2;
   rank: number;
   onGetQuotes?: ComponentAccordionProps['onGetQuotes'];
   renderExtras?: ComponentAccordionProps['renderExtras'];
+  renderBadges?: ComponentAccordionProps['renderBadges'];
 }) {
   const [open, setOpen] = useState(false);
   const baseId = useId();
@@ -87,6 +96,7 @@ function ComponentRow({
             <span className="block text-sm font-normal text-slate-600">
               {COMPONENT_GUIDANCE[item.key] ?? 'Check this area before the MOT'}
             </span>
+            {renderBadges?.(item, rank)}
           </span>
           <ChevronRight
             className={`h-5 w-5 text-slate-400 transition-transform duration-200 ${open ? 'rotate-90' : ''}`}
@@ -128,18 +138,43 @@ function ComponentRow({
   );
 }
 
-export default function ComponentAccordion({ items, onGetQuotes, renderExtras }: ComponentAccordionProps) {
+export default function ComponentAccordion({
+  items,
+  onGetQuotes,
+  renderExtras,
+  renderBadges,
+  initialVisibleCount = 3,
+}: ComponentAccordionProps) {
+  const [showAll, setShowAll] = useState(false);
+  const listId = useId();
+  const hiddenCount = Math.max(0, items.length - initialVisibleCount);
+  const visible = showAll ? items : items.slice(0, initialVisibleCount);
+
   return (
-    <ol className="divide-y divide-slate-100">
-      {items.map((item, index) => (
-        <ComponentRow
-          key={item.key}
-          item={item}
-          rank={index + 1}
-          onGetQuotes={onGetQuotes}
-          renderExtras={renderExtras}
-        />
-      ))}
-    </ol>
+    <>
+      <ol id={listId} className="divide-y divide-slate-100">
+        {visible.map((item, index) => (
+          <ComponentRow
+            key={item.key}
+            item={item}
+            rank={index + 1}
+            onGetQuotes={onGetQuotes}
+            renderExtras={renderExtras}
+            renderBadges={renderBadges}
+          />
+        ))}
+      </ol>
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          aria-expanded={showAll}
+          aria-controls={listId}
+          onClick={() => setShowAll((current) => !current)}
+          className="mt-2 rounded-lg px-1 py-2 text-sm font-semibold text-slate-700 underline underline-offset-2 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
+        >
+          {showAll ? 'Show fewer categories' : 'Show all categories'}
+        </button>
+      )}
+    </>
   );
 }
