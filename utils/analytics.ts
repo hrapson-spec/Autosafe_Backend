@@ -125,7 +125,8 @@ type FunnelStep =
   | 'share_whatsapp'
   | 'share_copy_link'
   | 'risk_category_expanded'
-  | 'garage_modal_opened';
+  | 'garage_modal_opened'
+  | 'intent_mode_toggled';
 
 const ALLOWED_FUNNEL_DATA_KEYS = new Set([
   'make',
@@ -139,6 +140,9 @@ const ALLOWED_FUNNEL_DATA_KEYS = new Set([
   'category',
   'rank',
   'trigger_source',
+  // Buyer-mode toggle (R12/R14): the two fixed values 'owner' | 'buyer'.
+  'from_mode',
+  'to_mode',
 ]);
 
 function sanitizeEventData(

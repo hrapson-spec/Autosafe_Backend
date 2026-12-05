@@ -32,6 +32,23 @@ afterEach(() => {
 });
 
 
+describe('intent_mode_toggled', () => {
+  it('forwards only the two fixed mode fields', () => {
+    const track = vi.fn();
+    window.umami = { track };
+    trackFunnel('intent_mode_toggled', { from_mode: 'owner', to_mode: 'buyer', registration: 'AB12CDE' } as never);
+    expect(track).toHaveBeenCalledWith('intent_mode_toggled', { from_mode: 'owner', to_mode: 'buyer' });
+  });
+
+  it('is a no-op on report routes (analyticsAllowed)', () => {
+    const track = vi.fn();
+    window.umami = { track };
+    window.history.replaceState({}, '', '/app/report/abc');
+    trackFunnel('intent_mode_toggled', { from_mode: 'owner', to_mode: 'buyer' });
+    expect(track).not.toHaveBeenCalled();
+  });
+});
+
 describe('analytics privacy boundary', () => {
   it('forwards only the reviewed aggregate event fields', () => {
     const track = vi.fn();
