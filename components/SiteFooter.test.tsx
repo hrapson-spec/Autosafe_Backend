@@ -1,10 +1,11 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import SiteFooter from './SiteFooter';
 import { CONTACT_EMAIL } from '../utils/siteConfig';
+import { FOOTER_GUIDES, FOOTER_TOOLS } from '../utils/siteNav';
 
 function renderFooter(path = '/') {
   return render(
@@ -51,6 +52,39 @@ describe('SiteFooter', () => {
       'href',
       '/privacy#website-measurement'
     );
+  });
+
+  it('has three labelled columns: Tools, Popular guides, Legal & contact', () => {
+    renderFooter();
+    const footer = screen.getByTestId('site-footer');
+    const nav = within(footer).getByRole('navigation', { name: 'Footer' });
+    const lists = within(nav).getAllByRole('list');
+    expect(lists.map((l) => l.getAttribute('aria-labelledby'))).toHaveLength(3);
+    const columns = lists.map((list) => {
+      const title = document.getElementById(list.getAttribute('aria-labelledby') as string)?.textContent;
+      const links = within(list).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')]);
+      return [title, links];
+    });
+    expect(columns).toEqual([
+      ['Tools', FOOTER_TOOLS.map((l) => [l.label, l.href])],
+      ['Popular guides', FOOTER_GUIDES.map((l) => [l.label, l.href])],
+      [
+        'Legal & contact',
+        [
+          ['Terms', '/terms'],
+          ['Privacy', '/privacy'],
+          ['Contact', `mailto:${CONTACT_EMAIL}`],
+          ['Measurement choices', '/privacy#website-measurement'],
+        ],
+      ],
+    ]);
+    expect(FOOTER_TOOLS.map((l) => l.href)).toEqual(['/', '/mot-check/', '/will-my-car-pass-mot/', '/business']);
+    expect(FOOTER_GUIDES.map((l) => l.href)).toEqual([
+      '/guides/mot-checklist',
+      '/guides/common-mot-failures',
+      '/guides/mot-rules-2026',
+      '/guides/mot-cost',
+    ]);
   });
 
   it('keeps clear of the fixed bottom bar only on report routes', () => {
