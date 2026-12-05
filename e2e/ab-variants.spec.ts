@@ -89,7 +89,13 @@ test('final report layout: prediction language requires the explicit prediction 
     page.getByText(buildScopeDisclosure(fixtureVehiclePrediction), { exact: true })
   ).toBeVisible();
   await expect(page.getByText('Vehicle-specific result', { exact: true })).toBeVisible();
-  await expect(page.getByText(/\d[\d,]* tests\b/)).toHaveCount(0);
+  // Cohort sample counts stay out of the prediction; the vehicle's own
+  // recorded-test summary lives inside the MOT history section and is allowed.
+  await expect(
+    page
+      .getByText(/\d[\d,]* tests\b/)
+      .locator('xpath=self::*[not(ancestor::*[@data-testid="mot-history-section"])]'),
+  ).toHaveCount(0);
 
   await page.screenshot({ path: 'e2e-artifacts/report-prediction-layout.png', fullPage: true });
 });
