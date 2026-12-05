@@ -1,17 +1,15 @@
 import React from 'react';
-import type { ComponentRiskItemV2, ReportV2 } from '../types';
+import type { ReportV2 } from '../types';
 import {
   ArrowRight,
   BellRing,
   CalendarDays,
   CarFront,
   Check,
-  ChevronRight,
   CircleAlert,
-  Lightbulb,
-  Tyre,
   Wrench,
 } from './Icons';
+import ComponentAccordion from './ComponentAccordion';
 import { hasVehicleComparison, reportRateDisplay } from './ReportCopy';
 import { Button, Card } from './ui';
 
@@ -19,6 +17,10 @@ interface ReportResultProps {
   report: ReportV2;
   onReminder: () => void;
   onGarage: () => void;
+  /** Opens the garage modal pre-tagged with a component key (accordion quote button). */
+  onGarageForComponent?: (componentKey: string, rank: number) => void;
+  /** Ref for the prediction card's primary action row; the sticky bar waits until it scrolls out of view. */
+  actionsRef?: React.Ref<HTMLDivElement>;
 }
 
 const UNIVERSAL_CHECKS = [
@@ -26,16 +28,6 @@ const UNIVERSAL_CHECKS = [
   'Check tyres, wipers and washer fluid',
   'Book a garage check for anything uncertain',
 ] as const;
-
-const COMPONENT_GUIDANCE: Record<string, string> = {
-  body: 'Check mirrors, doors and visible damage',
-  brakes: 'Check stopping feel and warning lights',
-  lamps: 'Test all exterior lights',
-  steering: 'Notice looseness, pulling or warning lights',
-  suspension: 'Notice knocks or pulling',
-  tyres: 'Check tread and damage',
-  visibility: 'Check the windscreen, washers and wipers',
-};
 
 export function formatRegistration(registration: string): string {
   const compact = registration.replace(/\s/g, '').toUpperCase();
@@ -153,44 +145,6 @@ function riskBand(value: number): RiskBand {
   return { label: 'Low chance', textColour: 'text-green-600', pillColour: 'bg-green-50 text-green-700' };
 }
 
-function componentIcon(key: string): React.ReactNode {
-  const className = 'h-5 w-5';
-  switch (key) {
-    case 'lamps':
-    case 'visibility':
-      return <Lightbulb className={className} aria-hidden="true" />;
-    case 'suspension':
-    case 'steering':
-    case 'body':
-      return <CarFront className={className} aria-hidden="true" />;
-    case 'tyres':
-      return <Tyre className={className} aria-hidden="true" />;
-    default:
-      return <Wrench className={className} aria-hidden="true" />;
-  }
-}
-
-function PredictionChecks({ items }: { items: ComponentRiskItemV2[] }) {
-  return (
-    <ol className="divide-y divide-slate-100">
-      {items.map((item) => (
-        <li key={item.key} className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 py-4">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-            {componentIcon(item.key)}
-          </span>
-          <span className="min-w-0">
-            <h3 className="font-semibold text-slate-900">{item.label}</h3>
-            <span className="text-sm text-slate-600">
-              {COMPONENT_GUIDANCE[item.key] ?? 'Check this area before the MOT'}
-            </span>
-          </span>
-          <ChevronRight className="h-5 w-5 text-slate-400" aria-hidden="true" />
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 function UniversalChecks() {
   return (
     <ul className="divide-y divide-slate-100">
@@ -206,7 +160,13 @@ function UniversalChecks() {
   );
 }
 
-const ReportResult: React.FC<ReportResultProps> = ({ report, onReminder, onGarage }) => {
+const ReportResult: React.FC<ReportResultProps> = ({
+  report,
+  onReminder,
+  onGarage,
+  onGarageForComponent,
+  actionsRef,
+}) => {
   const isVehiclePrediction = report.result_kind === 'vehicle_prediction';
   const registration = formatRegistration(report.registration);
   const risk = reportRateDisplay(report);
@@ -293,7 +253,7 @@ const ReportResult: React.FC<ReportResultProps> = ({ report, onReminder, onGarag
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5">
+            <div ref={actionsRef} className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5">
               {motExpiryDate && (
                 <span className="mr-auto inline-flex items-center gap-2 text-sm font-medium text-slate-700">
                   <CalendarDays className="h-5 w-5 text-blue-600" aria-hidden="true" />
@@ -322,7 +282,10 @@ const ReportResult: React.FC<ReportResultProps> = ({ report, onReminder, onGarag
             </h2>
             {isVehiclePrediction ? (
               priorities.length > 0 ? (
-                <PredictionChecks items={priorities} />
+                <ComponentAccordion
+                  items={priorities}
+                  onGetQuotes={onGarageForComponent ? (item, rank) => onGarageForComponent(item.key, rank) : undefined}
+                />
               ) : (
                 <p className="mt-4 text-sm leading-relaxed text-slate-600">
                   No component priorities are available for this prediction.
