@@ -222,3 +222,72 @@ def test_cookie_banner_reserves_space_and_steps_aside_for_modals_and_the_measure
     assert "bottom:calc(12px + var(--consent-h,0px))" in landing
     assert "@media (min-width:900px){#autosafe-measurement-control{--consent-h:0px}}" in landing
     assert "data-as-modal-open" in read("components/GarageFinderModal.tsx")
+
+
+# --- banner script identity (QA F4) ------------------------------------------
+
+def _compact(code: str) -> str:
+    """Strip comments and all whitespace so formatting never decides identity."""
+    code = re.sub(r"/\*.*?\*/", "", code, flags=re.S)
+    code = re.sub(r"(?m)(?<![:'\"])//.*$", "", code)
+    return re.sub(r"\s+", "", code)
+
+
+def _banner_body(rel: str, unify: bool = False) -> str:
+    """The banner builder: from creating the element to the end of the Decline handler."""
+    text = read(rel)
+    start = text.index("document.createElement('div')")
+    m = re.search(r"'declined'\);\s*\}\s*catch\s*\(\w+\)\s*\{\s*\}\s*release\(\);\s*\}", text[start:])
+    assert m, rel
+    block = text[start : start + m.end()]
+    return _compact(_unify_names(block) if unify else block)
+
+
+def _unify_names(code: str) -> str:
+    """static/consent.js uses long local names; index.html and seo_base.html short ones. Same code otherwise."""
+    for long, short in (("banner", "b"), ("style", "st"), ("loadGtag", "autosafeLoadGtag")):
+        code = re.sub(rf"(?<![\w'#.-]){long}(?![\w'-])", short, code)
+    return re.sub(r"catch \(_\)", "catch (e)", code)
+
+
+def test_cookie_banner_script_is_identical_across_the_three_copies():
+    """QA F4: test_cookie_banner_is_compact_and_identical_across_the_three_gates pins only the CSS. A
+    behaviour edit (placement, --consent-h reservation, the Accept/Decline handlers, the listeners)
+    made in one copy must fail CI. Only what genuinely differs is normalised: comments, whitespace,
+    local variable names, and the gate in index.html that keeps analytics off /app/report/ pages."""
+    index = _banner_body("index.html")
+    seo = _banner_body("templates/seo_base.html")
+    assert index == seo
+    assert _banner_body("static/consent.js", unify=True) == index
+    # Sanity: the compared block really covers the behaviour (guards a regex that matches too little).
+    for needle in (
+        "setProperty('--consent-h'", "removeProperty('--consent-h')", "newResizeObserver(update)",
+        "localStorage.setItem('autosafe_consent','accepted')", "localStorage.setItem('autosafe_consent','declined')",
+        "'autosafe-measurement-render'", "autosafeLoadGtag();release();",
+    ):
+        assert needle in index, needle
+
+
+def test_cookie_banner_loader_and_choice_dispatch_are_identical_in_the_two_inline_copies():
+    """Before the banner appears: the tag loader (a tag loads only via autosafeLoadGtag) and the
+    stored-choice dispatch are the same in index.html and templates/seo_base.html, apart from
+    index.html's /app/report/ analytics gate."""
+    def loader(rel: str) -> str:
+        text = read(rel)
+        m = re.search(r"function autosafeLoadGtag\(\) \{.*?\n      \}\n", text, re.S)
+        assert m, rel
+        return _compact(m.group(0).replace("if (!window.autosafeAnalyticsAllowed) return;", ""))
+
+    def dispatch(rel: str) -> str:
+        text = read(rel)
+        m = re.search(r"var choice = null;.*?var show = function", text, re.S)
+        assert m, rel
+        return _compact(m.group(0))
+
+    assert loader("index.html") == loader("templates/seo_base.html")
+    assert dispatch("index.html") == dispatch("templates/seo_base.html")
+    # The gate that is allowed to differ must still be present where it belongs.
+    assert "if (!window.autosafeAnalyticsAllowed) return;" in read("index.html")
+    # Nothing but an explicit Accept (or a stored 'accepted') reaches the loader.
+    for rel in ("index.html", "templates/seo_base.html"):
+        assert len(re.findall(r"autosafeLoadGtag\(\)", read(rel))) == 3, rel  # definition + stored accept + Accept click
