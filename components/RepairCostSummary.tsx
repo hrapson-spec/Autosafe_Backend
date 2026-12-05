@@ -12,7 +12,8 @@
 import React from 'react';
 import type { ReportV2 } from '../types';
 import { isVehiclePrediction } from './ReportCopy';
-import { COST_CAPTION, formatGbpRange } from './motHistory';
+import { REPORT_COST_CAPTION } from './costCopy';
+import { formatGbpRange } from './motHistory';
 
 export function RepairCostSummary({ report }: { report: ReportV2 }) {
   const estimate = report.repair_estimate;
@@ -33,7 +34,7 @@ export function RepairCostSummary({ report }: { report: ReportV2 }) {
         <strong>{formatGbpRange(estimate.range_low, estimate.range_high)}</strong>. This applies only if it fails and
         says nothing about whether it will.
       </p>
-      <p className="mt-1 text-xs leading-relaxed text-slate-500">{COST_CAPTION}</p>
+      <p className="mt-1 text-xs leading-relaxed text-slate-500">{REPORT_COST_CAPTION}</p>
     </section>
   );
 }

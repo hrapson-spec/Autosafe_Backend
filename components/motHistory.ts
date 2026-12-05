@@ -55,6 +55,29 @@ export function formatOdometer(value: number, unit: string | null | undefined): 
   return `${value.toLocaleString('en-GB')} ${normaliseOdometerUnit(unit)}`;
 }
 
+/** A test's odometer reading is printable only when it is a real reading:
+ * value > 0, unit exactly mi or km, and the DVSA result type READ (or absent,
+ * as for records stored before the field existed). Mirrors the server rule in
+ * mot_history._is_read_reading. */
+export function hasPrintableOdometer(test: MotTestRecordV2): boolean {
+  const value = test.odometer_value;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return false;
+  if (test.odometer_unit !== 'mi' && test.odometer_unit !== 'km') return false;
+  const resultType = test.odometer_result_type;
+  return resultType == null || resultType.trim().toUpperCase() === 'READ';
+}
+
+/** The timeline's odometer text for one test: the reading when it is a real
+ * one, "Not recorded" when nothing was recorded, otherwise "Odometer not read"
+ * (unreadable / no odometer / zero / unit-less). Never "0 mi". */
+export function timelineOdometerText(test: MotTestRecordV2): string {
+  if (hasPrintableOdometer(test)) {
+    return formatOdometer(test.odometer_value as number, test.odometer_unit);
+  }
+  const nothingRecorded = test.odometer_value == null && test.odometer_result_type == null;
+  return nothingRecorded ? 'Not recorded' : 'Odometer not read';
+}
+
 /** The history to render, or null (absent, null or marked unavailable). */
 export function usableHistory(report: ReportV2): MotHistoryV2 | null {
   const history = report.mot_history;
