@@ -9,51 +9,69 @@
  */
 import { test, expect } from './helpers/setup';
 import { mockCreateReport, mockGetReport, gateCreateReport, gateStats, DEFAULT_STATS } from './helpers/mockApi';
-import { registrationInput, postcodeInput } from './helpers/heroForm';
+import { registrationInput } from './helpers/heroForm';
 import { fixtureErrorEnvelopes, fixtureExactHigh } from '../fixtures/reportResponses';
 import { mapErrorToMessage } from '../services/errorMessages';
 
 const ENTRY_PATHS = ['/', '/app'] as const;
 
 test.describe('form-lifecycle', () => {
+  test('desktop keyboard entry formats the plate and posts only the compact registration', async ({ page }) => {
+    await mockCreateReport(page, fixtureExactHigh, 200);
+    await mockGetReport(page, fixtureExactHigh.report_token as string, fixtureExactHigh, 200);
+    await page.goto('/');
+    const field = registrationInput(page);
+    await expect(field).toBeFocused();
+    await page.keyboard.type('ab12cde');
+    await expect(field).toHaveValue('AB12 CDE');
+    const submission = page.waitForRequest(req => req.method() === 'POST' && new URL(req.url()).pathname === '/api/v2/reports');
+    await page.keyboard.press('Enter');
+    const body = (await submission).postDataJSON();
+    expect(body.registration).toBe('AB12CDE');
+    expect(body).not.toHaveProperty('postcode');
+    await expect(page).toHaveURL(new RegExp(`/app/report/${fixtureExactHigh.report_token}$`));
+  });
+
+  test('phone-width homepage waits for the driver to focus the field', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await expect(registrationInput(page)).toBeVisible();
+    await expect(registrationInput(page)).not.toBeFocused();
+  });
+
   // ---------------------------------------------------------------------
-  // (1) & (2): a failed submission must leave both fields exactly as typed
+  // (1) & (2): a failed submission must leave the registration exactly as typed
   // and show the error code's mapped copy. Run against both entry paths
   // per the wave brief; the named screenshot deliverable is only captured
   // once (on the '/' pass) since the two paths render the identical
   // HomePage component and a second copy would just overwrite the first.
   // ---------------------------------------------------------------------
   for (const entryPath of ENTRY_PATHS) {
-    test(`404 vehicle_not_found preserves both fields @ ${entryPath}`, async ({ page }) => {
+    test(`404 vehicle_not_found preserves the registration @ ${entryPath}`, async ({ page }) => {
       await mockCreateReport(page, fixtureErrorEnvelopes.vehicle_not_found, 404);
       await page.goto(entryPath);
 
       const regInput = registrationInput(page);
-      const postInput = postcodeInput(page);
       await regInput.fill('ZZ99ZZZ');
-      await postInput.fill('SW1A 1AA');
       await page.getByRole('button', { name: /check this car/i }).click();
 
       const banner = page.getByRole('alert');
       await expect(banner).toBeVisible();
       await expect(banner).toHaveText(mapErrorToMessage('vehicle_not_found'));
 
-      await expect(regInput).toHaveValue('ZZ99ZZZ');
-      await expect(postInput).toHaveValue('SW1A 1AA');
+      await expect(regInput).toHaveValue('ZZ99 ZZZ');
 
       if (entryPath === '/') {
         await page.screenshot({ path: 'e2e-artifacts/form-preserved-after-404.png', fullPage: true });
       }
     });
 
-    test(`503 dvsa_unavailable preserves both fields with a distinct message @ ${entryPath}`, async ({ page }) => {
+    test(`503 dvsa_unavailable preserves the registration with a distinct message @ ${entryPath}`, async ({ page }) => {
       await mockCreateReport(page, fixtureErrorEnvelopes.dvsa_unavailable, 503);
       await page.goto(entryPath);
 
       const regInput = registrationInput(page);
-      const postInput = postcodeInput(page);
       await regInput.fill('ZZ99ZZZ');
-      await postInput.fill('SW1A 1AA');
       await page.getByRole('button', { name: /check this car/i }).click();
 
       const banner = page.getByRole('alert');
@@ -62,8 +80,7 @@ test.describe('form-lifecycle', () => {
       // The two error codes must not collapse to the same copy.
       expect(mapErrorToMessage('dvsa_unavailable')).not.toBe(mapErrorToMessage('vehicle_not_found'));
 
-      await expect(regInput).toHaveValue('ZZ99ZZZ');
-      await expect(postInput).toHaveValue('SW1A 1AA');
+      await expect(regInput).toHaveValue('ZZ99 ZZZ');
 
       if (entryPath === '/') {
         await page.screenshot({ path: 'e2e-artifacts/form-preserved-after-503.png', fullPage: true });
@@ -71,34 +88,28 @@ test.describe('form-lifecycle', () => {
     });
   }
 
-  test('429 rate_limited preserves both fields', async ({ page }) => {
+  test('429 rate_limited preserves the registration', async ({ page }) => {
     await mockCreateReport(page, fixtureErrorEnvelopes.rate_limited, 429);
     await page.goto('/app');
 
     const regInput = registrationInput(page);
-    const postInput = postcodeInput(page);
     await regInput.fill('AB12CDE');
-    await postInput.fill('SW1A 1AA');
     await page.getByRole('button', { name: /check this car/i }).click();
 
     await expect(page.getByRole('alert')).toHaveText(mapErrorToMessage('rate_limited'));
-    await expect(regInput).toHaveValue('AB12CDE');
-    await expect(postInput).toHaveValue('SW1A 1AA');
+    await expect(regInput).toHaveValue('AB12 CDE');
   });
 
-  test('loading transition preserves both fields until success', async ({ page }) => {
+  test('loading transition preserves the registration until success', async ({ page }) => {
     const release = await gateCreateReport(page, fixtureExactHigh, 200);
     await mockGetReport(page, fixtureExactHigh.report_token as string, fixtureExactHigh, 200);
     await page.goto('/app');
 
     const regInput = registrationInput(page);
-    const postInput = postcodeInput(page);
     await regInput.fill('AB12CDE');
-    await postInput.fill('SW1A 1AA');
     await page.getByRole('button', { name: /check this car/i }).click();
 
-    await expect(regInput).toHaveValue('AB12CDE');
-    await expect(postInput).toHaveValue('SW1A 1AA');
+    await expect(regInput).toHaveValue('AB12 CDE');
     await expect(page.getByRole('button', { name: /loading/i })).toBeDisabled();
 
     release();
@@ -129,7 +140,7 @@ test.describe('form-lifecycle', () => {
     await expect(page.getByText(/vehicles checked this month/i)).toHaveCount(0);
 
     await regInput.pressSequentially('CDE', { delay: 20 });
-    await expect(regInput).toHaveValue('AB12CDE');
+    await expect(regInput).toHaveValue('AB12 CDE');
   });
 
   // ---------------------------------------------------------------------
@@ -151,15 +162,13 @@ test.describe('form-lifecycle', () => {
     await page.goto('/app');
 
     const regInput = registrationInput(page);
-    const postInput = postcodeInput(page);
-    await expect(regInput).toHaveValue('AB12CDE');
+    await expect(regInput).toHaveValue('AB12 CDE');
 
     await regInput.fill('DE45FGH');
-    await postInput.fill('SW1A 1AA');
     await page.getByRole('button', { name: /check this car/i }).click();
 
     await expect(page.getByRole('alert')).toBeVisible();
-    await expect(regInput).toHaveValue('DE45FGH');
+    await expect(regInput).toHaveValue('DE45 FGH');
   });
 
   // ---------------------------------------------------------------------
@@ -175,7 +184,6 @@ test.describe('form-lifecycle', () => {
       await page.goto(entryPath);
 
       await registrationInput(page).fill('AB12CDE');
-      await postcodeInput(page).fill('SW1A 1AA');
       await page.getByRole('button', { name: /check this car/i }).click();
 
       await expect(page).toHaveURL(new RegExp(`/app/report/${fixtureExactHigh.report_token}$`));
@@ -183,9 +191,8 @@ test.describe('form-lifecycle', () => {
       await page.getByRole('button', { name: /check another vehicle/i }).click();
 
       await expect(page).toHaveURL(/\/app$/);
-      await expect(page.getByRole('heading', { name: 'Fix it before they find it.' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Will your car fail its MOT?' })).toBeVisible();
       await expect(registrationInput(page)).toHaveValue('');
-      await expect(postcodeInput(page)).toHaveValue('');
     });
   }
 });

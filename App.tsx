@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Routes, Route as RouterRoute, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import HeroForm from './components/HeroForm';
+import './components/HomePage.css';
+import { FileText } from 'lucide-react';
 
 const ReportScreen = lazy(() => import('./components/ReportScreen'));
 const PrivacyPage = lazy(() => import('./components/PrivacyPage'));
@@ -13,7 +15,7 @@ import { RegistrationQuery, PublicStats } from './types';
 import { getPublicStats } from './services/autosafeApi';
 import { createReport } from './services/reportApi';
 import { ReportApiError, mapErrorToMessage } from './services/errorMessages';
-import { AlertCircle, BrainCircuit, Database, Route } from './components/Icons';
+import { AlertCircle, BrainCircuit, Route } from './components/Icons';
 import { Logo } from './components/Logo';
 import { trackConversion, trackFunnel, trackPageView } from './utils/analytics';
 import { checkErrorCategory, emitAcquisitionEvent, newOperationId } from './utils/acquisitionEvents';
@@ -48,7 +50,7 @@ function consumePendingRegistration(): string {
 // render, so React updates in place instead of remounting.
 function HomePage({ onSubmit, isLoading, errorMessage, stats, initialRegistration }: HomePageProps) {
   return (
-    <div className="min-h-screen flex flex-col font-sans text-slate-900 bg-[#F0F0F0]">
+    <div className="autosafe-home">
       <Helmet>
         <title>AutoSafe | MOT Records &amp; Evidence</title>
         <meta name="description" content="Check recorded MOT history, understand the evidence behind your result, and prepare for your next test. Estimates and comparisons are clearly labelled." />
@@ -56,123 +58,59 @@ function HomePage({ onSubmit, isLoading, errorMessage, stats, initialRegistratio
         <meta property="og:description" content="Recorded MOT history and clearly labelled results to help you prepare. A report cannot inspect your car or guarantee its next MOT result." />
         <link rel="canonical" href="https://www.autosafe.one/" />
       </Helmet>
-      {/* Navbar - Elegant, Classy, Prominent Logo */}
-      <nav className="w-full bg-transparent pt-12 pb-8 z-50" aria-label="Main navigation">
-        <div className="max-w-7xl mx-auto px-4 flex justify-center">
-          <Link
-            to="/app"
-            className="flex items-center gap-4 group bg-transparent border-none cursor-pointer focus:ring-2 focus:ring-slate-900 focus:ring-offset-4 rounded-lg"
-            aria-label="AutoSafe - Return to home"
+      <header>
+        <Link to="/app" aria-label="AutoSafe - Return to home"><Logo />AutoSafe</Link>
+      </header>
+
+      <main id="main-content">
+        <h1>Will your car fail its MOT?</h1>
+        <p className="intro"><em>
+          Fix it before they find it.
+        </em></p>
+        <HeroForm onSubmit={onSubmit} isLoading={isLoading} initialRegistration={initialRegistration} />
+        <p className="reassurance">
+          <span>{stats ? `${stats.mot_records} recorded MOT tests analysed` : 'Recorded DVSA MOT tests'}</span>
+          {' · '}<span>Free &amp; instant</span>
+        </p>
+        <div className="features" role="region" aria-label="Report benefits" tabIndex={0}>
+          <section>
+            <span className="icon" aria-hidden="true"><FileText /></span>
+            <h2>Review your MOT history</h2>
+            <p>See past failures, advisories, and mileage from DVSA records—and we’ll flag any gaps.</p>
+          </section>
+          <section>
+            <span className="icon" aria-hidden="true"><BrainCircuit /></span>
+            <h2>Understand your result</h2>
+            <p>We show you what’s on record and explain when a result is an estimate or a comparison with other cars.</p>
+          </section>
+          <section>
+            <span className="icon" aria-hidden="true"><Route /></span>
+            <h2>Prepare for your next MOT</h2>
+            <p>We look at your MOT history and explain what it means for your car’s future, so you know what to ask a garage to check.</p>
+          </section>
+        </div>
+        {errorMessage && (
+          <div
+            className="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-white text-red-600 px-6 py-3 rounded-full shadow-lg border border-red-100 flex items-center gap-2 z-50"
+            role="alert"
           >
-            <div className="relative">
-              <Logo className="text-slate-900 w-10 h-10 transition-transform duration-500 group-hover:scale-105" />
-              <div className="absolute -inset-2 bg-slate-400/20 rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-700" aria-hidden="true" />
-            </div>
-            <span className="font-serif font-bold text-4xl tracking-tight text-slate-900 leading-none">
-              AutoSafe
-            </span>
-          </Link>
-        </div>
-      </nav>
-
-      <main id="main-content" className="flex-grow flex flex-col">
-        {/* Landing Hero Section - Centered Layout */}
-        <div className="relative flex-grow flex flex-col items-center justify-start pt-12 pb-20 px-4 md:px-6">
-
-          <div className="relative z-10 w-full max-w-3xl mx-auto flex flex-col items-center gap-12 mb-10">
-
-            {/* Text Section - Centered */}
-            <div className="text-center space-y-6">
-              <h1 className="home-hero-title text-5xl md:text-7xl font-serif font-medium text-slate-900 tracking-tight leading-tight">
-                Fix it before they find it.
-              </h1>
-
-              <p className="text-lg md:text-xl text-slate-500 font-light tracking-wide max-w-lg mx-auto font-sans">
-                1 in 4 cars fails its MOT. Will yours?
-              </p>
-            </div>
-
-            {/* Form Section - Centered */}
-            <div className="w-full flex justify-center">
-              <HeroForm
-                onSubmit={onSubmit}
-                isLoading={isLoading}
-                initialRegistration={initialRegistration}
-              />
-            </div>
-
-            {/* Trust Bar */}
-            <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-slate-400 tracking-wide mt-4">
-              <span>{stats ? `${stats.mot_records} recorded MOT tests analysed` : 'Recorded DVSA MOT tests'}</span>
-              <span className="hidden md:inline" aria-hidden="true">&middot;</span>
-              <span>Free &amp; instant</span>
-            </div>
+            <AlertCircle className="w-5 h-5" aria-hidden="true" />
+            {errorMessage}
           </div>
-
-          {/* Feature Blocks - Clean, Elegant Grid */}
-          <div className="w-full max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-12 px-4 md:px-8 mt-8 mb-12">
-
-            {/* Feature 1: Trust/Model */}
-            <div className="flex flex-col items-center text-center space-y-4 group">
-              <div className="p-4 bg-slate-200/50 rounded-full text-slate-800 mb-2 group-hover:bg-white group-hover:shadow-md transition-all duration-300">
-                <BrainCircuit className="w-8 h-8 stroke-[1.5]" />
-              </div>
-              <h3 className="font-serif text-2xl text-slate-900 font-medium">Recorded History</h3>
-              <p className="text-slate-500 font-light leading-relaxed max-w-xs text-sm md:text-base">
-                Review recorded DVSA MOT details where available. Your report explains when a record or supporting evidence is missing.
-              </p>
-            </div>
-
-            {/* Feature 2: Personalization */}
-            <div className="flex flex-col items-center text-center space-y-4 group">
-              <div className="p-4 bg-slate-200/50 rounded-full text-slate-800 mb-2 group-hover:bg-white group-hover:shadow-md transition-all duration-300">
-                <Database className="w-8 h-8 stroke-[1.5]" />
-              </div>
-              <h3 className="font-serif text-2xl text-slate-900 font-medium">Labelled Results</h3>
-              <p className="text-slate-500 font-light leading-relaxed max-w-xs text-sm md:text-base">
-                See whether your result is a model estimate, a comparison with recorded outcomes, or a broader dataset reference. Availability depends on the evidence returned.
-              </p>
-            </div>
-
-            {/* Feature 3: Actionable */}
-            <div className="flex flex-col items-center text-center space-y-4 group">
-              <div className="p-4 bg-slate-200/50 rounded-full text-slate-800 mb-2 group-hover:bg-white group-hover:shadow-md transition-all duration-300">
-                <Route className="w-8 h-8 stroke-[1.5]" />
-              </div>
-              <h3 className="font-serif text-2xl text-slate-900 font-medium">The Road Ahead</h3>
-              <p className="text-slate-500 font-light leading-relaxed max-w-xs text-sm md:text-base">
-                Review previous advisories and practical checks before your MOT. A report cannot assess your car’s current condition or guarantee the next result.
-              </p>
-            </div>
-
-          </div>
-
-          {errorMessage && (
-            <div
-              className="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-white text-red-600 px-6 py-3 rounded-full shadow-lg border border-red-100 flex items-center gap-2 z-50"
-              role="alert"
-            >
-              <AlertCircle className="w-5 h-5" aria-hidden="true" />
-              {errorMessage}
-            </div>
-          )}
-
-          {/* Footer Links in bottom area */}
-          <div className="mt-auto pt-16 text-center space-y-8 opacity-80">
-            <div className="text-[10px] md:text-xs text-slate-400 max-w-md mx-auto leading-relaxed uppercase tracking-widest font-medium">
-              Contains public sector information licensed under the Open Government Licence v3.0.
-              <br />
-              Data from DVSA • Not official government advice.
-            </div>
-            <div className="flex justify-center gap-4 text-xs text-slate-600 font-semibold tracking-widest uppercase">
-              <Link to="/app/terms" className="hover:text-slate-900 transition-colors py-2 px-3 min-h-[44px] flex items-center focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 rounded">Terms</Link>
-              <Link to="/app/privacy" className="hover:text-slate-900 transition-colors py-2 px-3 min-h-[44px] flex items-center focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 rounded">Privacy</Link>
-              <a href="mailto:autosafehq@gmail.com" className="hover:text-slate-900 transition-colors py-2 px-3 min-h-[44px] flex items-center focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 rounded">Feedback</a>
-            </div>
-          </div>
-
-        </div>
+        )}
       </main>
+      <footer className="text-center space-y-8 opacity-80">
+        <div className="text-[10px] md:text-xs text-slate-400 max-w-md mx-auto leading-relaxed uppercase tracking-widest font-medium">
+          Contains public sector information licensed under the Open Government Licence v3.0.
+          <br />
+          Data from DVSA • Not official government advice.
+        </div>
+        <div className="flex justify-center gap-4 text-xs text-slate-600 font-semibold tracking-widest uppercase">
+          <Link to="/app/terms" className="hover:text-slate-900 transition-colors py-2 px-3 min-h-[44px] flex items-center focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 rounded">Terms</Link>
+          <Link to="/app/privacy" className="hover:text-slate-900 transition-colors py-2 px-3 min-h-[44px] flex items-center focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 rounded">Privacy</Link>
+          <a href="mailto:autosafehq@gmail.com" className="hover:text-slate-900 transition-colors py-2 px-3 min-h-[44px] flex items-center focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 rounded">Feedback</a>
+        </div>
+      </footer>
     </div>
   );
 }
