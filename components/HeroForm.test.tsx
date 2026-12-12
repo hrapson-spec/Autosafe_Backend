@@ -8,16 +8,17 @@ afterEach(() => {
 });
 
 describe('HeroForm: prefill', () => {
-  it('uses the standard Postcode label and keeps the field required', () => {
+  it('requires only the registration', () => {
     render(<HeroForm onSubmit={vi.fn()} isLoading={false} />);
 
-    expect(screen.getByRole('textbox', { name: 'Postcode' })).toBeRequired();
+    expect(screen.getByRole('textbox', { name: 'Registration Number' })).toBeRequired();
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
   });
 
   it('prefills the registration field from initialRegistration', () => {
     render(<HeroForm onSubmit={vi.fn()} isLoading={false} initialRegistration="AB12CDE" />);
 
-    expect(screen.getByLabelText('Registration Number', { exact: false })).toHaveValue('AB12CDE');
+    expect(screen.getByLabelText('Registration Number', { exact: false })).toHaveValue('AB12 CDE');
   });
 });
 
@@ -28,17 +29,17 @@ describe('HeroForm: edit-lock', () => {
     const { rerender } = render(<HeroForm onSubmit={onSubmit} isLoading={false} initialRegistration="AB12CDE" />);
 
     const regInput = screen.getByLabelText('Registration Number', { exact: false });
-    expect(regInput).toHaveValue('AB12CDE');
+    expect(regInput).toHaveValue('AB12 CDE');
 
     await user.clear(regInput);
     await user.type(regInput, 'XY99ZZZ');
-    expect(regInput).toHaveValue('XY99ZZZ');
+    expect(regInput).toHaveValue('XY99 ZZZ');
 
     // Parent re-renders with a brand new one-use prefill value -- the user's
     // own typed value must win.
     rerender(<HeroForm onSubmit={onSubmit} isLoading={false} initialRegistration="NEWVAL12" />);
 
-    expect(screen.getByLabelText('Registration Number', { exact: false })).toHaveValue('XY99ZZZ');
+    expect(screen.getByLabelText('Registration Number', { exact: false })).toHaveValue('XY99 ZZZ');
   });
 
   it('still resyncs from initialRegistration when the user has not edited yet', () => {
@@ -62,16 +63,14 @@ describe('HeroForm: validation', () => {
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText('Registration is required')).toBeInTheDocument();
-    expect(screen.getByText('Postcode is required')).toBeInTheDocument();
   });
 
-  it('blocks onSubmit for a malformed registration even with a valid postcode', async () => {
+  it('blocks onSubmit for a malformed registration', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
     const { container } = render(<HeroForm onSubmit={onSubmit} isLoading={false} />);
 
     await user.type(screen.getByLabelText('Registration Number', { exact: false }), 'A');
-    await user.type(screen.getByRole('textbox', { name: 'Postcode' }), 'SW1A 1AA');
 
     const form = container.querySelector('form');
     fireEvent.submit(form as HTMLFormElement);
@@ -80,16 +79,16 @@ describe('HeroForm: validation', () => {
     expect(screen.getByText('Registration is too short')).toBeInTheDocument();
   });
 
-  it('calls onSubmit with the entered values once both fields are valid', async () => {
+  it('formats a modern plate and submits the compact registration on Enter', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
     render(<HeroForm onSubmit={onSubmit} isLoading={false} />);
 
-    await user.type(screen.getByLabelText('Registration Number', { exact: false }), 'AB12CDE');
-    await user.type(screen.getByRole('textbox', { name: 'Postcode' }), 'SW1A 1AA');
-    await user.click(screen.getByRole('button', { name: /check this car/i }));
+    await user.type(screen.getByLabelText('Registration Number', { exact: false }), 'ab12cde');
+    expect(screen.getByRole('textbox')).toHaveValue('AB12 CDE');
+    await user.keyboard('{Enter}');
 
-    expect(onSubmit).toHaveBeenCalledWith({ registration: 'AB12CDE', postcode: 'SW1A 1AA' });
+    expect(onSubmit).toHaveBeenCalledWith({ registration: 'AB12CDE', postcode: '' });
   });
 });
 
@@ -108,10 +107,8 @@ describe('HeroForm: non-clearing across parent re-renders', () => {
     const { rerender } = render(<HeroForm onSubmit={onSubmit} isLoading={false} initialRegistration="AB12CDE" />);
 
     const regInput = screen.getByLabelText('Registration Number', { exact: false });
-    const postcodeInput = screen.getByRole('textbox', { name: 'Postcode' });
     await user.clear(regInput);
     await user.type(regInput, 'XY99ZZZ');
-    await user.type(postcodeInput, 'SW1A 1AA');
 
     // Simulates a parent re-render around a submit attempt (isLoading
     // toggling true then false on failure) with initialRegistration
@@ -119,7 +116,6 @@ describe('HeroForm: non-clearing across parent re-renders', () => {
     rerender(<HeroForm onSubmit={onSubmit} isLoading={true} initialRegistration="AB12CDE" />);
     rerender(<HeroForm onSubmit={onSubmit} isLoading={false} initialRegistration="AB12CDE" />);
 
-    expect(screen.getByLabelText('Registration Number', { exact: false })).toHaveValue('XY99ZZZ');
-    expect(screen.getByRole('textbox', { name: 'Postcode' })).toHaveValue('SW1A 1AA');
+    expect(screen.getByLabelText('Registration Number', { exact: false })).toHaveValue('XY99 ZZZ');
   });
 });

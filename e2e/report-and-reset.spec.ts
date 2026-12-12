@@ -14,7 +14,7 @@
  */
 import { test, expect } from './helpers/setup';
 import { mockCreateReport, mockGetReport } from './helpers/mockApi';
-import { registrationInput, postcodeInput } from './helpers/heroForm';
+import { registrationInput } from './helpers/heroForm';
 import { fixtureExactHigh } from '../fixtures/reportResponses';
 import { buildScopeDisclosure, sampleSizeBadge, mileageHeaderValue } from '../components/ReportCopy';
 import { formatRegistration } from '../components/ReportResult';
@@ -25,7 +25,6 @@ test('happy path: submit -> final persisted report -> methodology -> back to a w
 
   await page.goto('/');
   await registrationInput(page).fill('AB12CDE');
-  await postcodeInput(page).fill('SW1A 1AA');
   await page.getByRole('button', { name: /check this car/i }).click();
 
   await expect(page).toHaveURL(new RegExp(`/app/report/${fixtureExactHigh.report_token}$`));
@@ -58,7 +57,7 @@ test('happy path: submit -> final persisted report -> methodology -> back to a w
   await page.goBack();
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Fix it before they find it.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Will your car fail its MOT?' })).toBeVisible();
   await expect(registrationInput(page)).toBeEditable();
   await expect(page.getByRole('button', { name: /check this car/i })).toBeVisible();
 });
