@@ -12,23 +12,23 @@
       }
     },
     "App.tsx": {
-      "sha256": "f17ba43c8a110c59457c52c3225af3765133c64fdf3f9c1e526400b435af4112",
-      "significant_revision": "2026-10-02",
-      "reason": "Restore the original homepage subtitle and Free & instant badge at the owner\u2019s instruction",
+      "sha256": "9c4c20d6190b2b1e213ede9da7a4ecd2c087059f1ad6703a463adec6ba17628a",
+      "significant_revision": "2026-12-12",
+      "reason": "Updated the homepage headline, driver benefits and registration-only form.",
       "last_change": {
-        "date": "2026-10-13",
-        "significant": false,
-        "reason": "Tailwind v4 style-preservation class; no homepage content change"
+        "date": "2026-12-12",
+        "significant": true,
+        "reason": "Updated the homepage headline, driver benefits and registration-only form."
       }
     },
     "components/HeroForm.tsx": {
-      "sha256": "5b939abe424d6397abbfaaac07c2f4ba40c07f833f48e646543a23d12e6ba1eb",
-      "significant_revision": "2026-07-18",
-      "reason": "f30bc38 2026-07-18: social-proof copy removed",
+      "sha256": "201e09d31f9df4f0da128c815936ef101061372c15286d08c0913e37900e0ce2",
+      "significant_revision": "2026-12-12",
+      "reason": "Updated the homepage headline, driver benefits and registration-only form.",
       "last_change": {
-        "date": "2026-07-18",
+        "date": "2026-12-12",
         "significant": true,
-        "reason": "f30bc38 2026-07-18: social-proof copy removed"
+        "reason": "Updated the homepage headline, driver benefits and registration-only form."
       }
     },
     "components/Icons.tsx": {

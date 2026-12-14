@@ -31,7 +31,7 @@ import type { Page, Request } from '@playwright/test';
 import { test, expect } from './helpers/setup';
 import { seedConsentChoice } from './helpers/consent';
 import { mockCreateReport, mockGetReport } from './helpers/mockApi';
-import { registrationInput, postcodeInput } from './helpers/heroForm';
+import { registrationInput } from './helpers/heroForm';
 import { fixtureExactHigh } from '../fixtures/reportResponses';
 
 const TOKEN = fixtureExactHigh.report_token as string;
@@ -148,14 +148,13 @@ async function openReportViaTransition(page: Page) {
   await mockCreateReport(page, fixtureExactHigh, 200);
   await mockGetReport(page, TOKEN, fixtureExactHigh, 200);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Fix it before they find it.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Will your car fail its MOT?' })).toBeVisible();
   // Helmet commits head tags asynchronously after the visible React tree.
   // Capture the settled homepage, including its owned canonical, so a fast
   // first render is not compared with a fully committed return navigation.
   await expect(page.locator('head link[rel="canonical"][data-rh]')).toHaveCount(1);
   const homeBefore = await headState(page);
   await registrationInput(page).fill(REGISTRATION);
-  await postcodeInput(page).fill(POSTCODE);
   await page.getByRole('button', { name: /check this car/i }).click();
   await expect(page).toHaveURL(new RegExp(`/app/report/${TOKEN}$`));
   await expect(page.getByTestId('comparison-result')).toBeVisible();
@@ -203,7 +202,7 @@ for (const consent of ['accepted', 'declined'] as const) {
 
       // Back to the homepage: inherited metadata is intact again.
       await page.goBack();
-      await expect(page.getByRole('heading', { name: 'Fix it before they find it.' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Will your car fail its MOT?' })).toBeVisible();
       await expect.poll(() => headState(page)).toEqual(homeBefore);
       const home = await headState(page);
       expect(home).toEqual(homeBefore);

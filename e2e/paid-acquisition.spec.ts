@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test, expect } from './helpers/setup';
 import { mockCreateReport, mockGetReport } from './helpers/mockApi';
-import { registrationInput, postcodeInput } from './helpers/heroForm';
+import { registrationInput } from './helpers/heroForm';
 import { fixtureExactHigh } from '../fixtures/reportResponses';
 
 for (const objection of [false, true]) {
@@ -54,7 +54,7 @@ for (const width of [375, 1280]) {
     expect(paid).toHaveLength(0);expect(organic).toHaveLength(0);
     await page.getByRole('button',{name:'Allow measurement',exact:true}).click();
     await expect.poll(()=>paid.filter(x=>x.event==='landing_observed').length).toBe(1);
-    await registrationInput(page).fill('AB12CDE'); await postcodeInput(page).fill('SW1A 1AA');
+    await registrationInput(page).fill('AB12CDE');
     await page.getByRole('button',{name:/check this car/i}).click();
     await expect(page.getByTestId('comparison-result')).toBeVisible();
     await expect.poll(()=>paid.filter(x=>x.event==='result_rendered'&&x.supported_result===true).length).toBe(1);

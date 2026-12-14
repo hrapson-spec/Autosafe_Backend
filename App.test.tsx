@@ -91,13 +91,13 @@ describe('App: home page rendering', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Fix it before they find it.',
+        name: 'Will your car fail its MOT?',
       })
     ).toBeInTheDocument();
-    expect(screen.getByText('1 in 4 cars fails its MOT. Will yours?')).toBeInTheDocument();
+    expect(screen.getByText('Fix it before they find it.')).toBeInTheDocument();
     expect(screen.queryByText('See what the MOT evidence says.')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Registration Number', { exact: false })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Postcode' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Postcode' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /check this car/i })).toBeInTheDocument();
     expect(await screen.findByText(/148M\+ recorded MOT tests analysed/)).toBeInTheDocument();
     expect(screen.queryByText(/vehicles checked this month/i)).not.toBeInTheDocument();
@@ -108,7 +108,7 @@ describe('App: home page rendering', () => {
     sessionStorage.setItem('autosafe_pending_registration', 'AB12CDE');
     renderApp(['/app']);
 
-    expect(await screen.findByLabelText('Registration Number', { exact: false })).toHaveValue('AB12CDE');
+    expect(await screen.findByLabelText('Registration Number', { exact: false })).toHaveValue('AB12 CDE');
     expect(sessionStorage.getItem('autosafe_pending_registration')).toBeNull();
   });
 
@@ -127,17 +127,16 @@ describe('App: submit success', () => {
     renderApp(['/app']);
 
     await user.type(screen.getByLabelText('Registration Number', { exact: false }), 'AB12CDE');
-    await user.type(screen.getByRole('textbox', { name: 'Postcode' }), 'SW1A 1AA');
     await user.click(screen.getByRole('button', { name: /check this car/i }));
 
     expect(await screen.findByTestId('report-screen-probe')).toBeInTheDocument();
     expect(screen.getByTestId('probe-token')).toHaveTextContent(fixtureExactHigh.report_token as string);
-    expect(screen.getByTestId('probe-postcode')).toHaveTextContent('SW1A 1AA');
+    expect(screen.getByTestId('probe-postcode')).toBeEmptyDOMElement();
     expect(screen.getByTestId('probe-inline')).toHaveTextContent('no');
 
     expect(createReport).toHaveBeenCalledWith(
       'AB12CDE',
-      'SW1A 1AA',
+      '',
       expect.any(String),
     );
     expect(trackConversion).toHaveBeenCalledWith('risk_check');
@@ -151,12 +150,11 @@ describe('App: submit success', () => {
     renderApp(['/app']);
 
     await user.type(screen.getByLabelText('Registration Number', { exact: false }), 'ZZ99ZZZ');
-    await user.type(screen.getByRole('textbox', { name: 'Postcode' }), 'SW1A 1AA');
     await user.click(screen.getByRole('button', { name: /check this car/i }));
 
     expect(await screen.findByTestId('probe-token')).toHaveTextContent('unsaved');
     expect(screen.getByTestId('probe-inline')).toHaveTextContent('yes');
-    expect(screen.getByTestId('probe-postcode')).toHaveTextContent('SW1A 1AA');
+    expect(screen.getByTestId('probe-postcode')).toBeEmptyDOMElement();
   });
 });
 
@@ -170,9 +168,7 @@ describe('App: submit failure (remount regression)', () => {
     renderApp(['/app']);
 
     const regInput = screen.getByLabelText('Registration Number', { exact: false });
-    const postcodeInput = screen.getByRole('textbox', { name: 'Postcode' });
     await user.type(regInput, 'AB12CDE');
-    await user.type(postcodeInput, 'SW1A 1AA');
     await user.click(screen.getByRole('button', { name: /check this car/i }));
 
     const alert = await screen.findByRole('alert');
@@ -181,8 +177,7 @@ describe('App: submit failure (remount regression)', () => {
     // Load-bearing: before the HomePage hoist, an App re-render (triggered
     // here by setError) recreated HomePage as a new component type each
     // render, so React unmounted+remounted HeroForm and wiped these values.
-    expect(regInput).toHaveValue('AB12CDE');
-    expect(postcodeInput).toHaveValue('SW1A 1AA');
+    expect(regInput).toHaveValue('AB12 CDE');
   });
 
   it('reuses the same idempotency key when the same logical submission is retried', async () => {
@@ -193,7 +188,6 @@ describe('App: submit failure (remount regression)', () => {
 
     renderApp(['/app']);
     await user.type(screen.getByLabelText('Registration Number', { exact: false }), 'AB12CDE');
-    await user.type(screen.getByRole('textbox', { name: 'Postcode' }), 'SW1A 1AA');
 
     await user.click(screen.getByRole('button', { name: /check this car/i }));
     await screen.findByRole('alert');
@@ -223,7 +217,6 @@ describe('App: submit failure (remount regression)', () => {
 
     renderApp(['/app']);
     await user.type(screen.getByLabelText('Registration Number', { exact: false }), 'AB12CDE');
-    await user.type(screen.getByRole('textbox', { name: 'Postcode' }), 'SW1A 1AA');
 
     await user.click(screen.getByRole('button', { name: /check this car/i }));
     await screen.findByRole('alert');
@@ -253,7 +246,7 @@ describe('App: remount regression via stats resolving mid-typing', () => {
 
     const regInput = screen.getByLabelText('Registration Number', { exact: false });
     await user.type(regInput, 'AB12CDE');
-    expect(regInput).toHaveValue('AB12CDE');
+    expect(regInput).toHaveValue('AB12 CDE');
 
     resolveStats({ total_checks: 999, checks_this_month: 421, mot_records: '149M+' });
 
@@ -262,7 +255,7 @@ describe('App: remount regression via stats resolving mid-typing', () => {
     expect(await screen.findByText(/149M\+ recorded MOT tests analysed/)).toBeInTheDocument();
     expect(screen.queryByText(/vehicles checked this month/i)).not.toBeInTheDocument();
 
-    expect(regInput).toHaveValue('AB12CDE');
+    expect(regInput).toHaveValue('AB12 CDE');
   });
 });
 
@@ -275,13 +268,10 @@ describe('App: acquisition events (OA-004)', () => {
   let log: string[] = [];
   const schema = loadEventSchema();
 
-  async function submit(user: ReturnType<typeof userEvent.setup>, reg = 'AB12CDE', postcode = 'SW1A 1AA') {
+  async function submit(user: ReturnType<typeof userEvent.setup>, reg = 'AB12CDE') {
     const regInput = screen.getByLabelText('Registration Number', { exact: false });
     await user.clear(regInput);
     await user.type(regInput, reg);
-    const pcInput = screen.getByRole('textbox', { name: 'Postcode' });
-    await user.clear(pcInput);
-    await user.type(pcInput, postcode);
     await user.click(screen.getByRole('button', { name: /check this car/i }));
   }
 
